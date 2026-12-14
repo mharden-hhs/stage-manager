@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HHS Stage Planner</title>
+<script>
+/* Bootstrap colour mode: follow the viewer's data-theme if set, otherwise the system setting */
+(()=>{const r=document.documentElement,mq=matchMedia('(prefers-color-scheme: dark)');
+let saved=null;try{saved=localStorage.getItem('stp-theme')}catch(e){}if(saved)r.dataset.theme=saved;
+const set=()=>{const t=r.dataset.theme;r.setAttribute('data-bs-theme',t==='light'||t==='dark'?t:(mq.matches?'dark':'light'))};
+set();mq.addEventListener?.('change',set);new MutationObserver(set).observe(r,{attributes:true,attributeFilter:['data-theme']})})();
+</script>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
+<script src="https://kit.fontawesome.com/824e8933b1.js" crossorigin="anonymous" async></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,300;0,400;0,700;0,900;1,300&display=swap" rel="stylesheet">
+<style>
+/* VOICE practical tool for the music department and stage crew
+   IDEA a stage plot on drafting paper: the real Hanover High stage traced to scale, equipment drawn to size
+   COLOUR school colours: gold banner, navy navbar (matches the department's other apps)
+   TYPE Lato throughout
+   LAYOUT Bootstrap 5.3: gold banner, navy menu bar, then palette | canvas | properties on lg; stacked below */
+:root{--bg:light-dark(#ffffff,#12101a);--ink:light-dark(#17151c,#ece9f2);--soft:light-dark(#5d5866,#aaa4b6);--line:light-dark(#d9d4df,#34303f);--panel:light-dark(#f7f4f8,#1b1825);--navy:#24435c;--navy2:light-dark(#35607f,#5d8db0);--gold:#fbb954;--goldd:light-dark(#d9962c,#fbb954);--sel:light-dark(#1f6fd1,#6aa8ff);--lato:Lato,"Helvetica Neue",Arial,sans-serif;
+  --paper:light-dark(#eef1f4,#0d0c12);--floor:light-dark(#f7eedc,#2a2519);--apron:light-dark(#f1e3c6,#332c1d);--wing:light-dark(rgba(36,67,92,.07),rgba(255,255,255,.04));--wall:light-dark(#2b2830,#c9c4d4);--gridc:light-dark(rgba(36,67,92,.10),rgba(255,255,255,.06));--gridm:light-dark(rgba(36,67,92,.22),rgba(255,255,255,.13));
+  --itfill:light-dark(#ffffff,#3a3646);--itline:light-dark(#2b2830,#e4e0ec);--itdark:light-dark(#3d4a57,#aeb9c6);--cym:light-dark(#f2c868,#a8863a)}
+:root,[data-bs-theme=light]{color-scheme:light}[data-bs-theme=dark]{color-scheme:dark}
+:root,[data-bs-theme]{--bs-body-bg:var(--bg);--bs-body-color:var(--ink);--bs-body-font-family:var(--lato);--bs-border-color:var(--line);--bs-secondary-color:var(--soft);--bs-secondary-bg:var(--panel);--bs-tertiary-bg:var(--panel);--bs-emphasis-color:var(--ink);--bs-heading-color:var(--ink);--bs-link-color:var(--sel)}
+*{min-width:0}
+html,body{height:100%}
+body{display:flex;flex-direction:column;overflow:hidden}
+h1,h2,h3{font-family:var(--lato);font-weight:700;margin:0}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* banner and navbar */
+.sp-banner{background:var(--gold);color:var(--navy)}
+.sp-banner h1{font-size:clamp(22px,2.6vw,30px);font-variant-caps:small-caps;letter-spacing:.01em;color:var(--navy)}
+.sp-banner .sub{font-weight:400;font-size:14px;opacity:.85}
+.sp-logo{--fa-primary-color:var(--navy);--fa-secondary-color:var(--navy);--fa-secondary-opacity:.35;font-size:26px}
+.fa-on .sp-logo{margin-right:12px}
+.sp-nav{background:var(--navy);--bs-navbar-padding-y:4px;--bs-navbar-color:#fff;--bs-navbar-hover-color:#fff;--bs-navbar-brand-color:#fff;--bs-navbar-toggler-border-color:rgba(255,255,255,.35)}
+.sp-nav .nav-link{font-weight:700;font-size:15px;border-radius:8px;padding:8px 12px!important}
+.sp-nav .nav-link:hover,.sp-nav .nav-link.show{background:rgba(255,255,255,.12)}
+.sp-nav .nav-link:focus-visible{outline:3px solid var(--gold);outline-offset:1px;box-shadow:none}
+.sp-nav .dropdown-menu{--bs-dropdown-bg:var(--bg);--bs-dropdown-border-color:var(--line);--bs-dropdown-link-color:var(--ink);--bs-dropdown-link-hover-color:var(--ink);--bs-dropdown-link-hover-bg:var(--panel);--bs-dropdown-link-active-color:#fff;--bs-dropdown-link-active-bg:var(--navy);--bs-dropdown-border-radius:12px;--bs-dropdown-font-size:15px;padding:6px;min-width:250px}
+.sp-nav .dropdown-item{border-radius:8px;display:flex;align-items:center;padding:8px 10px}
+.sp-nav .dropdown-item kbd{margin-left:auto;padding-left:16px;background:none;color:var(--soft);font:400 12px var(--lato)}
+.sp-nav .dropdown-item.chk::after{content:"";margin-left:auto}
+.sp-nav .dropdown-item[aria-checked=true] .ck{visibility:visible}
+.sp-nav .dropdown-item .ck{visibility:hidden;margin-left:auto;color:var(--navy2);font-weight:900}
+.fa-on .ico{margin-right:.5em}
+.ico{--fa-primary-color:currentColor;--fa-secondary-color:var(--goldd);--fa-secondary-opacity:.9}
+.sp-nav .nav-link>.ico{--fa-secondary-color:var(--gold)}
+.tbtn{color:#fff;border:0;background:none;border-radius:8px;padding:7px 10px;font-weight:700;font-size:14px;line-height:1.2}
+.tbtn:hover{background:rgba(255,255,255,.12)}.tbtn:disabled{opacity:.4}
+.tbtn:focus-visible{outline:3px solid var(--gold)}
+.tbtn[aria-pressed=true]{background:rgba(251,185,84,.25)}
+.tbtn .ico{--fa-secondary-color:var(--gold)}
+#title-show{color:#fff;font-weight:700;opacity:.85;font-size:14px;max-width:32ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* workspace */
+#work{flex:1 1 auto;display:grid;grid-template-columns:250px 1fr 280px;min-height:0}
+.side{background:var(--panel);overflow-y:auto;border-right:1px solid var(--line)}
+#props-side{border-right:0;border-left:1px solid var(--line)}
+.side h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--soft);font-weight:900;margin:14px 14px 6px}
+.pal-grp{padding:0 8px}
+.pal-grp summary{list-style:none;cursor:pointer;font-weight:700;font-size:15px;padding:8px 6px;border-radius:8px;display:flex;align-items:center}
+.pal-grp summary::-webkit-details-marker{display:none}
+.pal-grp summary::after{content:"\25B8";margin-left:auto;color:var(--soft);transition:transform .15s}
+.pal-grp[open] summary::after{transform:rotate(90deg)}
+.pal-grp summary:hover{background:rgba(127,127,127,.08)}
+.pal-list{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:2px 2px 10px}
+.pal{display:flex;flex-direction:column;align-items:center;gap:2px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:6px 4px 5px;font-size:12px;font-weight:700;line-height:1.15;text-align:center;cursor:grab;touch-action:manipulation}
+.pal:hover{border-color:var(--navy2)}.pal:focus-visible{outline:3px solid var(--sel)}
+.pal svg{width:46px;height:34px;overflow:visible}
+.pal small{font-weight:400;color:var(--soft);font-size:11px}
+.pal.wide{grid-column:span 2;flex-direction:row;justify-content:flex-start;gap:10px;padding:8px 10px;text-align:left}
+.pal.wide .ico{font-size:20px;color:var(--navy2)}
+#canvas-wrap{position:relative;background:var(--paper);min-height:0;overflow:hidden}
+#cv{display:block;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;font-family:var(--lato)}
+#cv.panning{cursor:grabbing}
+#status{position:absolute;left:8px;bottom:8px;background:color-mix(in srgb,var(--bg) 88%,transparent);border:1px solid var(--line);border-radius:8px;padding:3px 10px;font-size:12.5px;color:var(--soft);pointer-events:none;font-variant-numeric:tabular-nums}
+#zoombox{position:absolute;right:8px;bottom:8px;display:flex;gap:4px}
+#zoombox .btn{background:var(--bg);border-color:var(--line);font-weight:700;min-width:36px}
+#hint{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:var(--navy);color:#fff;border-radius:10px;padding:6px 14px;font-size:14px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.2);pointer-events:none;opacity:0;transition:opacity .25s}
+#hint.show{opacity:1}
+
+/* properties */
+.pcard{margin:0 10px 10px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px}
+.pcard .form-label{font-size:12px;font-weight:700;color:var(--soft);margin-bottom:2px}
+.pcard .form-control,.pcard .form-select{font-size:14px}
+.pcard .meas{font-size:12.5px;color:var(--soft);margin-top:2px}
+.pcard .btn-sm{font-weight:700}
+.sw{display:flex;flex-wrap:wrap;gap:5px}
+.sw button{width:24px;height:24px;border-radius:6px;border:1px solid var(--line);padding:0}
+.sw button[aria-pressed=true]{outline:2px solid var(--sel);outline-offset:1px}
+.sw button.none{background:linear-gradient(135deg,var(--bg) 45%,#c8102e 45% 55%,var(--bg) 55%)}
+#pull td{padding:2px 4px;font-size:13.5px}#pull td:last-child{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.muted-note{font-size:13px;color:var(--soft);font-weight:300}
+.modal-content{border-radius:14px}
+.modal-header{background:var(--navy);color:#fff;border-radius:13px 13px 0 0}
+.modal-header .btn-close{filter:invert(1) grayscale(1) brightness(2)}
+.modal .form-label{font-weight:700;font-size:14px}
+.keys td{padding:3px 8px;font-size:14px}.keys kbd{font-size:12px}
+
+/* SVG drawing */
+#cv text{font-family:var(--lato);pointer-events:none}
+.st-floor{fill:var(--floor)}
+.st-apron{fill:var(--apron)}
+.st-wing{fill:var(--wing)}
+.st-wall{fill:none;stroke:var(--wall);stroke-width:5px;vector-effect:non-scaling-stroke;stroke-linejoin:miter}
+.st-thin{fill:none;stroke:var(--wall);stroke-width:1.2px;vector-effect:non-scaling-stroke}
+.st-dash{fill:none;stroke:var(--navy2);stroke-width:1.2px;stroke-dasharray:6 5;vector-effect:non-scaling-stroke}
+.st-house{fill:none;stroke:var(--soft);stroke-width:1px;stroke-dasharray:3 4;vector-effect:non-scaling-stroke;opacity:.7}
+.st-seat{fill:none;stroke:var(--soft);stroke-width:1px;vector-effect:non-scaling-stroke;opacity:.45}
+.st-door{fill:var(--floor);stroke:var(--wall);stroke-width:1px;vector-effect:non-scaling-stroke}
+.st-pil{fill:var(--wall)}
+.st-lbl{fill:var(--soft);font-weight:900;letter-spacing:.12em}
+.st-lbl2{fill:var(--soft);font-weight:400}
+.g-min{stroke:var(--gridc);stroke-width:1px;vector-effect:non-scaling-stroke}
+.g-maj{stroke:var(--gridm);stroke-width:1px;vector-effect:non-scaling-stroke}
+.g-num{fill:var(--soft);font-size:.9px;opacity:.8}
+.it{cursor:move}
+.it .b{fill:var(--cf,var(--itfill));stroke:var(--itline);stroke-width:1.2px;vector-effect:non-scaling-stroke}
+.it .b2{fill:color-mix(in srgb,var(--cf,var(--itfill)) 80%,var(--itline));stroke:var(--itline);stroke-width:1px;vector-effect:non-scaling-stroke}
+.it .k{fill:var(--itdark);stroke:none}
+.it .ln{fill:none;stroke:var(--itline);stroke-width:.8px;vector-effect:non-scaling-stroke;opacity:.7}
+.it .sh{fill:var(--itline);stroke:none}
+.it .cy{fill:var(--cym);fill-opacity:.55;stroke:var(--itline);stroke-width:.8px;vector-effect:non-scaling-stroke}
+.it .ar{fill:var(--cf,rgba(31,111,209,.08));fill-opacity:.35;stroke:var(--navy2);stroke-width:1.5px;stroke-dasharray:7 4;vector-effect:non-scaling-stroke}
+.it .hit{fill:transparent;stroke:none}
+.it text{fill:var(--ink);font-weight:700}
+[data-bs-theme=dark] .it.cc text.in{fill:#17151c}
+.it text.tx{font-weight:700}
+.selbox{fill:none;stroke:var(--sel);stroke-width:2px;stroke-dasharray:5 3;vector-effect:non-scaling-stroke;pointer-events:none}
+.rh{cursor:grab}.rh circle{fill:var(--bg);stroke:var(--sel);stroke-width:2px;vector-effect:non-scaling-stroke}
+.rh line{stroke:var(--sel);stroke-width:1.5px;vector-effect:non-scaling-stroke}
+.marq{fill:rgba(31,111,209,.08);stroke:var(--sel);stroke-width:1px;stroke-dasharray:4 3;vector-effect:non-scaling-stroke}
+
+/* below lg: stack canvas over panels */
+@media(max-width:991.98px){
+  body{overflow:auto;display:block}
+  #work{display:flex;flex-direction:column}
+  #canvas-wrap{order:-1;height:62vh;min-height:360px}
+  .side{border:0;overflow:visible}
+  #pal-side .pal-list{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
+}
+.print-only{display:none}
+@media print{
+  @page{size:landscape;margin:.35in}
+  html,body{height:auto;overflow:visible;display:block;background:#fff!important}
+  [data-bs-theme]{--paper:#fff;--floor:#fbf7ef;--apron:#f5ecd9;--bg:#fff;--ink:#000;--soft:#555;--itfill:#fff;--itline:#222;--itdark:#444;--wall:#222}
+  .sp-banner,.sp-nav,.side,#status,#zoombox,#hint,.modal{display:none!important}
+  #work{display:block}
+  #canvas-wrap{height:5.55in;background:#fff;border:1px solid #bbb;break-inside:avoid}
+  .g-min{display:none}.st-wing{fill:rgba(0,0,0,.035)}
+  .selbox,.rh,.marq{display:none}
+  .print-only{display:block}
+  #print-head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--navy);padding-bottom:4px;margin-bottom:6px}
+  #print-head h2{font-size:20pt}
+  #print-foot{display:flex;gap:24px;margin-top:6px;font-size:9pt;break-inside:avoid}
+  #print-notes{white-space:pre-wrap;flex:1 1 40%}
+  #print-pull{flex:1 1 60%;column-count:3;column-gap:18px}
+  #print-pull div{display:flex;justify-content:space-between;gap:8px;break-inside:avoid;line-height:1.3}
+  #print-pull b{display:block;column-span:all;margin-bottom:2px}
+}
+</style>
+</head>
+<body>
+<header class="sp-banner py-2">
+  <div class="container-fluid px-3 d-flex align-items-center">
+    <span class="sp-logo" aria-hidden="true"><i class="fa-duotone fa-solid fa-masks-theater"></i></span>
+    <h1 class="mb-0">Stage Planner <span class="sub d-none d-sm-inline">· Hanover High School Auditorium</span></h1>
+  </div>
+</header>
+<nav class="navbar navbar-expand-lg navbar-dark sp-nav" aria-label="Menu">
+  <div class="container-fluid px-2">
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav-links" aria-controls="nav-links" aria-expanded="false" aria-label="Show menu"><span class="navbar-toggler-icon"></span></button>
+    <span id="title-show" class="d-lg-none ms-2"></span>
+    <div class="collapse navbar-collapse" id="nav-links">
+      <ul class="navbar-nav me-auto">
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="fa-duotone fa-light fa-file fa-fw ico" aria-hidden="true"></i>File</a>
+          <ul class="dropdown-menu">
+            <li><button class="dropdown-item" data-act="new"><i class="fa-duotone fa-light fa-file-circle-plus fa-fw ico" aria-hidden="true"></i>New setup</button></li>
+            <li><button class="dropdown-item" data-act="open"><i class="fa-duotone fa-light fa-folder-open fa-fw ico" aria-hidden="true"></i>Open saved setup…</button></li>
+            <li><button class="dropdown-item" data-act="save"><i class="fa-duotone fa-light fa-floppy-disk fa-fw ico" aria-hidden="true"></i>Save<kbd>Ctrl+S</kbd></button></li>
+            <li><button class="dropdown-item" data-act="saveas"><i class="fa-duotone fa-light fa-copy fa-fw ico" aria-hidden="true"></i>Save as…</button></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><button class="dropdown-item" data-act="details"><i class="fa-duotone fa-light fa-pen-to-square fa-fw ico" aria-hidden="true"></i>Title, date &amp; notes…</button></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><button class="dropdown-item" data-act="export"><i class="fa-duotone fa-light fa-file-export fa-fw ico" aria-hidden="true"></i>Download setup file</button></li>
+            <li><button class="dropdown-item" data-act="import"><i class="fa-duotone fa-light fa-file-import fa-fw ico" aria-hidden="true"></i>Open setup file…</button></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><button class="dropdown-item" data-act="print"><i class="fa-duotone fa-light fa-print fa-fw ico" aria-hidden="true"></i>Print or save as PDF<kbd>Ctrl+P</kbd></button></li>
+          </ul>
+        </li>
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="fa-duotone fa-light fa-pen-ruler fa-fw ico" aria-hidden="true"></i>Edit</a>
+          <ul class="dropdown-menu">
+            <li><button class="dropdown-item" data-act="undo"><i class="fa-duotone fa-light fa-arrow-rotate-left fa-fw ico" aria-hidden="true"></i>Undo<kbd>Ctrl+Z</kbd></button></li>
+            <li><button class="dropdown-item" data-act="redo"><i class="fa-duotone fa-light fa-arrow-rotate-right fa-fw ico" aria-hidden="true"></i>Redo<kbd>Ctrl+Y</kbd></button></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><button class="dropdown-item" data-act="dup"><i class="fa-duotone fa-light fa-clone fa-fw ico" aria-hidden="true"></i>Duplicate<kbd>Ctrl+D</kbd></button></li>
+            <li><button class="dropdown-item" data-act="del"><i class="fa-duotone fa-light fa-trash-can fa-fw ico" aria-hidden="true"></i>Delete<kbd>Del</kbd></button></li>
+            <li><button class="dropdown-item" data-act="rotl"><i class="fa-duotone fa-light fa-rotate-left fa-fw ico" aria-hidden="true"></i>Rotate left 15°<kbd>Shift+R</kbd></button></li>
+            <li><button class="dropdown-item" data-act="rotr"><i class="fa-duotone fa-light fa-rotate-right fa-fw ico" aria-hidden="true"></i>Rotate right 15°<kbd>R</kbd></button></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><button class="dropdown-item" data-act="group"><i class="fa-duotone fa-light fa-object-group fa-fw ico" aria-hidden="true"></i>Group<kbd>Ctrl+G</kbd></button></li>
+            <li><button class="dropdown-item" data-act="ungroup"><i class="fa-duotone fa-light fa-object-ungroup fa-fw ico" aria-hidden="true"></i>Ungroup<kbd>Ctrl+Shift+G</kbd></button></li>
+            <li><button class="dropdown-item" data-act="all"><i class="fa-duotone fa-light fa-object-intersect fa-fw ico" aria-hidden="true"></i>Select all<kbd>Ctrl+A</kbd></button></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><button class="dropdown-item" data-act="clear"><i class="fa-duotone fa-light fa-eraser fa-fw ico" aria-hidden="true"></i>Clear the stage</button></li>
+          </ul>
+        </li>
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="fa-duotone fa-light fa-wand-magic-sparkles fa-fw ico" aria-hidden="true"></i>Build</a>
+          <ul class="dropdown-menu">
+            <li><button class="dropdown-item" data-act="arcs"><i class="fa-duotone fa-light fa-chair fa-fw ico" aria-hidden="true"></i>Band or orchestra rows…</button></li>
+            <li><button class="dropdown-item" data-act="risers"><i class="fa-duotone fa-light fa-stairs fa-fw ico" aria-hidden="true"></i>Choral riser arc…</button></li>
+          </ul>
+        </li>
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="fa-duotone fa-light fa-eye fa-fw ico" aria-hidden="true"></i>View</a>
+          <ul class="dropdown-menu">
+            <li><button class="dropdown-item" data-act="fit"><i class="fa-duotone fa-light fa-expand fa-fw ico" aria-hidden="true"></i>Fit stage to window<kbd>F</kbd></button></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><button class="dropdown-item" data-tog="showGrid" role="menuitemcheckbox"><i class="fa-duotone fa-light fa-border-all fa-fw ico" aria-hidden="true"></i>Grid and measurements<span class="ck">✓</span></button></li>
+            <li><button class="dropdown-item" data-tog="snap" role="menuitemcheckbox"><i class="fa-duotone fa-light fa-magnet fa-fw ico" aria-hidden="true"></i>Snap to grid<span class="ck">✓</span></button></li>
+            <li><button class="dropdown-item" data-tog="showLabels" role="menuitemcheckbox"><i class="fa-duotone fa-light fa-tag fa-fw ico" aria-hidden="true"></i>Labels<span class="ck">✓</span></button></li>
+            <li><button class="dropdown-item" data-tog="showHouse" role="menuitemcheckbox"><i class="fa-duotone fa-light fa-couch fa-fw ico" aria-hidden="true"></i>Audience seating<span class="ck">✓</span></button></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><h6 class="dropdown-header">Grid size</h6></li>
+            <li class="px-2 pb-1"><select class="form-select form-select-sm" id="gridsize" aria-label="Grid size"><option value="0.25">3 inches</option><option value="0.5">6 inches</option><option value="1">1 foot</option><option value="2">2 feet</option></select></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><button class="dropdown-item" data-act="theme"><i class="fa-duotone fa-light fa-circle-half-stroke fa-fw ico" aria-hidden="true"></i>Light or dark</button></li>
+          </ul>
+        </li>
+        <li class="nav-item"><a class="nav-link" href="#" data-act="help"><i class="fa-duotone fa-light fa-circle-question fa-fw ico" aria-hidden="true"></i>Help</a></li>
+      </ul>
+      <div class="d-flex align-items-center gap-1 flex-wrap pb-2 pb-lg-0">
+        <span id="title-show-lg" class="d-none d-xl-inline me-2" style="color:#fff;font-weight:700;opacity:.85;font-size:14px;max-width:28ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
+        <button class="tbtn" data-act="undo" title="Undo (Ctrl+Z)" aria-label="Undo"><i class="fa-duotone fa-light fa-arrow-rotate-left fa-fw" aria-hidden="true"></i><span class="d-none d-xxl-inline ms-1">Undo</span></button>
+        <button class="tbtn" data-act="redo" title="Redo (Ctrl+Y)" aria-label="Redo"><i class="fa-duotone fa-light fa-arrow-rotate-right fa-fw" aria-hidden="true"></i><span class="d-none d-xxl-inline ms-1">Redo</span></button>
+        <button class="tbtn" data-tog="snap" title="Snap to grid" aria-label="Snap to grid"><i class="fa-duotone fa-light fa-magnet fa-fw ico" aria-hidden="true"></i>Snap</button>
+        <button class="tbtn" data-act="save" title="Save (Ctrl+S)"><i class="fa-duotone fa-light fa-floppy-disk fa-fw ico" aria-hidden="true"></i>Save</button>
+        <button class="tbtn" data-act="print" title="Print or save as PDF"><i class="fa-duotone fa-light fa-print fa-fw ico" aria-hidden="true"></i>Print</button>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<div class="print-only" id="print-head"><div><h2 id="ph-title"></h2><div id="ph-sub"></div></div><div>Hanover High School Auditorium · Stage 156 · audience at bottom</div></div>
+
+<main id="work">
+  <aside class="side" id="pal-side" aria-label="Equipment">
+    <h2>Quick build</h2>
+    <div class="pal-grp"><div class="pal-list">
+      <button class="pal wide" data-act="arcs"><i class="fa-duotone fa-light fa-chair fa-fw ico" aria-hidden="true"></i><span>Band or orchestra rows<br><small>arcs or straight rows of chairs and stands</small></span></button>
+      <button class="pal wide" data-act="risers"><i class="fa-duotone fa-light fa-stairs fa-fw ico" aria-hidden="true"></i><span>Choral riser arc<br><small>3 or 4 step risers in an arc</small></span></button>
+    </div></div>
+    <h2>Equipment <span class="text-body-secondary fw-normal text-lowercase" style="letter-spacing:0">· click or drag onto the stage</span></h2>
+    <div id="palette"></div>
+  </aside>
+
+  <section id="canvas-wrap" aria-label="Stage">
+    <svg id="cv" role="application" aria-label="Stage layout. Drag equipment to move it."><g id="L-stage"></g><g id="L-grid"></g><g id="L-items"></g><g id="L-over"></g></svg>
+    <div id="status" aria-live="polite"></div>
+    <div id="hint" role="status"></div>
+    <div id="zoombox">
+      <button class="btn btn-sm" data-act="zout" aria-label="Zoom out" title="Zoom out">−</button>
+      <button class="btn btn-sm" data-act="fit" title="Fit stage (F)">Fit</button>
+      <button class="btn btn-sm" data-act="zin" aria-label="Zoom in" title="Zoom in">+</button>
+    </div>
+  </section>
+
+  <aside class="side" id="props-side" aria-label="Selected item and pull list">
+    <h2>Selected</h2>
+    <div id="props" class="pcard"></div>
+    <h2>Pull list <span class="text-body-secondary fw-normal text-lowercase" style="letter-spacing:0">· what crew needs</span></h2>
+    <div class="pcard"><table id="pull" class="w-100"></table></div>
+  </aside>
+</main>
+
+<div class="print-only" id="print-foot"><div id="print-notes"></div><div id="print-pull"></div></div>
+
+<!-- Arc builder -->
+<div class="modal fade" id="m-arcs" tabindex="-1" aria-labelledby="m-arcs-t" aria-hidden="true"><div class="modal-dialog modal-lg"><div class="modal-content">
+  <div class="modal-header"><h2 class="modal-title fs-5" id="m-arcs-t">Band or orchestra rows</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+  <div class="modal-body"><form id="f-arcs" class="row g-3">
+    <div class="col-sm-6"><label class="form-label" for="a-shape">Row shape</label><select class="form-select" id="a-shape"><option value="arc">Curved arcs around the conductor</option><option value="straight">Straight rows</option></select></div>
+    <div class="col-sm-6"><label class="form-label" for="a-rows">Chairs in each row, front to back</label><input class="form-control" id="a-rows" value="8, 12, 16, 20"><div class="form-text">Separate rows with commas.</div></div>
+    <div class="col-sm-4"><label class="form-label" for="a-r1">Conductor to front row (ft)</label><input class="form-control" type="number" id="a-r1" value="7" min="3" max="30" step="0.5"></div>
+    <div class="col-sm-4"><label class="form-label" for="a-gap">Row to row (ft)</label><input class="form-control" type="number" id="a-gap" value="4.5" min="2.5" max="10" step="0.5"><div class="form-text">4½ ft fits a chair and stand.</div></div>
+    <div class="col-sm-4"><label class="form-label" for="a-sp">Chair to chair (ft)</label><input class="form-control" type="number" id="a-sp" value="2.5" min="1.5" max="6" step="0.25"><div class="form-text">Center to center.</div></div>
+    <div class="col-sm-4"><label class="form-label" for="a-stand">Music stands</label><select class="form-select" id="a-stand"><option value="each">One per chair</option><option value="share">One for every two chairs</option><option value="none">None</option></select></div>
+    <div class="col-sm-4"><label class="form-label" for="a-num">Seat labels</label><select class="form-select" id="a-num"><option value="none">None</option><option value="num">Numbers (1, 2, 3 per row)</option><option value="rowl">Row letter and number (A1, A2)</option></select></div>
+    <div class="col-sm-4"><label class="form-label" for="a-max">Widest arc (degrees)</label><input class="form-control" type="number" id="a-max" value="170" min="60" max="200" step="5"><div class="form-text">Long rows get squeezed to fit.</div></div>
+    <div class="col-sm-4"><label class="form-label" for="a-cy">Conductor position (ft upstage of curtain line)</label><input class="form-control" type="number" id="a-cy" value="3" min="-7" max="35" step="0.5"></div>
+    <div class="col-sm-4"><label class="form-label" for="a-cx">Off center (ft, + is stage left)</label><input class="form-control" type="number" id="a-cx" value="0" step="0.5"></div>
+    <div class="col-sm-4 d-flex align-items-end"><div class="form-check"><input class="form-check-input" type="checkbox" id="a-pod" checked><label class="form-check-label" for="a-pod">Add podium and conductor stand</label></div></div>
+    <div class="col-12"><div class="muted-note" id="a-sum"></div></div>
+  </form></div>
+  <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button type="button" class="btn btn-primary" id="a-go" style="background:var(--navy);border-color:var(--navy)">Add to stage</button></div>
+</div></div></div>
+
+<!-- Riser builder -->
+<div class="modal fade" id="m-ris" tabindex="-1" aria-labelledby="m-ris-t" aria-hidden="true"><div class="modal-dialog"><div class="modal-content">
+  <div class="modal-header"><h2 class="modal-title fs-5" id="m-ris-t">Choral riser arc</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+  <div class="modal-body"><form id="f-ris" class="row g-3">
+    <div class="col-6"><label class="form-label" for="r-n">Riser sections</label><input class="form-control" type="number" id="r-n" value="5" min="1" max="16"></div>
+    <div class="col-6"><label class="form-label" for="r-steps">Steps</label><select class="form-select" id="r-steps"><option value="3">3 step (6 × 4½ ft)</option><option value="4">4 step (6 × 6 ft)</option></select></div>
+    <div class="col-6"><label class="form-label" for="r-shape">Shape</label><select class="form-select" id="r-shape"><option value="arc">Arc</option><option value="straight">Straight line</option></select></div>
+    <div class="col-6"><label class="form-label" for="r-rad">Conductor to front edge (ft)</label><input class="form-control" type="number" id="r-rad" value="16" min="4" max="40" step="0.5"></div>
+    <div class="col-6"><label class="form-label" for="r-cy">Conductor (ft upstage of curtain line)</label><input class="form-control" type="number" id="r-cy" value="-2" min="-7" max="35" step="0.5"></div>
+    <div class="col-6"><label class="form-label" for="r-cx">Off center (ft, + is stage left)</label><input class="form-control" type="number" id="r-cx" value="0" step="0.5"></div>
+    <div class="col-12"><div class="muted-note">Each section is drawn at its real size. In an arc the sections meet at their front corners, and the wedges between them at the back are normal for straight risers.</div><div class="muted-note mt-1" id="r-sum"></div></div>
+  </form></div>
+  <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button type="button" class="btn btn-primary" id="r-go" style="background:var(--navy);border-color:var(--navy)">Add to stage</button></div>
+</div></div></div>
+
+<!-- Details -->
+<div class="modal fade" id="m-det" tabindex="-1" aria-labelledby="m-det-t" aria-hidden="true"><div class="modal-dialog"><div class="modal-content">
+  <div class="modal-header"><h2 class="modal-title fs-5" id="m-det-t">Title, date and notes</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+  <div class="modal-body">
+    <div class="mb-3"><label class="form-label" for="d-title">Title</label><input class="form-control" id="d-title" placeholder="Winter Concert: Concert Band"></div>
+    <div class="mb-3"><label class="form-label" for="d-date">Date</label><input class="form-control" id="d-date" type="date"></div>
+    <div><label class="form-label" for="d-notes">Notes for stage crew</label><textarea class="form-control" id="d-notes" rows="5" placeholder="Set by 6:15. Piano lid on full stick. Percussion loads in from the upstage doors."></textarea><div class="form-text">Printed under the diagram.</div></div>
+  </div>
+  <div class="modal-footer"><button type="button" class="btn btn-primary" data-bs-dismiss="modal" style="background:var(--navy);border-color:var(--navy)">Done</button></div>
+</div></div></div>
+
+<!-- Open -->
+<div class="modal fade" id="m-open" tabindex="-1" aria-labelledby="m-open-t" aria-hidden="true"><div class="modal-dialog"><div class="modal-content">
+  <div class="modal-header"><h2 class="modal-title fs-5" id="m-open-t">Saved setups</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+  <div class="modal-body"><div id="open-list" class="list-group"></div><p class="muted-note mt-3 mb-0">Saved setups live in this browser. To move one to another computer, use <b>File › Download setup file</b> and open it there.</p></div>
+</div></div></div>
+
+<!-- Help -->
+<div class="modal fade" id="m-help" tabindex="-1" aria-labelledby="m-help-t" aria-hidden="true"><div class="modal-dialog modal-lg"><div class="modal-content">
+  <div class="modal-header"><h2 class="modal-title fs-5" id="m-help-t">How to use Stage Planner</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+  <div class="modal-body">
+    <p>The stage is drawn to scale from the Hanover High first floor plan, with the audience at the bottom. Every chair, riser and instrument is its real size, so what fits here should fit on the stage.</p>
+    <ul>
+      <li><b>Add equipment</b> by clicking it in the left panel (it lands in the middle of your view) or dragging it onto the stage.</li>
+      <li><b>Build a whole ensemble</b> with <b>Band or orchestra rows</b> or <b>Choral riser arc</b>. What they add is grouped, so it moves as one piece. Double-click to pick out a single chair.</li>
+      <li><b>Select several</b> by dragging a box on empty stage, or Shift+click.</li>
+      <li><b>Rotate</b> with the round handle (hold Shift for free rotation), the R key, or the boxes on the right.</li>
+      <li><b>Pan</b> by holding Space and dragging, dragging with the middle mouse button, or dragging with one finger on a touch screen. <b>Zoom</b> with the mouse wheel, a pinch, or the + and − buttons.</li>
+      <li>Your work saves itself in this browser as you go. <b>Save</b> keeps a named copy you can open later.</li>
+      <li><b>Print</b> fits the stage to one landscape page with your title, notes and the pull list. Choose “Save as PDF” in the print dialog to share it.</li>
+    </ul>
+    <table class="keys"><tbody>
+      <tr><td><kbd>Del</kbd> / <kbd>Backspace</kbd></td><td>Delete</td><td><kbd>Ctrl</kbd>+<kbd>D</kbd></td><td>Duplicate</td></tr>
+      <tr><td><kbd>R</kbd> / <kbd>Shift</kbd>+<kbd>R</kbd></td><td>Rotate 15°</td><td><kbd>Arrows</kbd></td><td>Nudge (Shift for 1 ft)</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Y</kbd></td><td>Undo / redo</td><td><kbd>Ctrl</kbd>+<kbd>C</kbd> / <kbd>V</kbd></td><td>Copy / paste</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>G</kbd></td><td>Group</td><td><kbd>F</kbd></td><td>Fit stage</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>A</kbd></td><td>Select all</td><td><kbd>Esc</kbd></td><td>Clear selection</td></tr>
+    </tbody></table>
+    <p class="muted-note mt-3 mb-0">Stage measurements are traced from the architect's plan, so check anything tight with a tape measure. Positions read as feet stage right (SR) or stage left (SL) of center, and upstage (US) or downstage (DS) of the main curtain line.</p>
+  </div>
+</div></div></div>
+
+<input type="file" id="file-in" accept=".json,application/json" hidden>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js" integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu" crossorigin="anonymous"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const SVGNS='http://www.w3.org/2000/svg';
+const r2=v=>Math.round(v*100)/100;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rad=d=>d*Math.PI/180,deg=r=>r*180/Math.PI;
+const normA=a=>{a=((a%360)+360)%360;return a>180?a-360:a};
+
+/* ---------- the venue: Hanover High Stage 156, traced from the HMFH first floor plan ----------
+   Units are feet. x = 0 is the center of the proscenium opening (negative = stage right, the audience's left).
+   y = 0 is the main curtain (proscenium) line; negative y is upstage, positive y is toward the audience. */
+const V={
+  wall:[[-32.1,0],[-40.7,0],[-40.7,-3.4],[-54.9,-3.4],[-54.9,0],[-68.6,0],[-68.6,-42],[-62.9,-42],[-62.9,-38.4],[-35,-38.4],[-35,-42],[46.5,-42],[46.5,-3.4],[40.8,-3.4],[40.8,0],[32.2,0]],
+  pros:[-32.1,32.2], apron:7.4,
+  door:{x1:-47,x2:-38.6,y:-38.4},
+  bounds:{x1:-70,x2:48,y1:-44,y2:24}
+};
+V.floor=V.wall.concat([[32.2,V.apron],[-32.1,V.apron]]);
+
+/* ---------- equipment catalog: sizes in feet, drawn centered, front (+y) faces the audience at rotation 0 ---------- */
+const R=(x,y,w,h,c,rx=0)=>`<rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}" rx="${rx}" class="${c}"/>`;
+const C=(x,y,r,c)=>`<circle cx="${r2(x)}" cy="${r2(y)}" r="${r2(r)}" class="${c}"/>`;
+const P=(d,c)=>`<path d="${d}" class="${c}"/>`;
+function mallets(w,h,rows=2){ /* keyboard percussion: naturals in front, accidentals behind */
+  let s=R(-w/2,-h/2,w,h,'b',.15);const n=Math.max(8,Math.round(w/.34));let d='';
+  for(let i=1;i<n;i++){const x=-w/2+i*w/n;d+=`M${r2(x)} ${r2(-h/2+.05)}V${r2(h/2-.05)}`}
+  return s+P(`M${-w/2} 0H${w/2}`,'ln')+P(d,'ln');
+}
+function riser(n){const w=6,h=1.5*n;let s=R(-w/2,-h/2,w,h,'b',.05);
+  for(let i=0;i<n-1;i++){s+=`<rect x="${-w/2}" y="${r2(-h/2+i*1.5)}" width="${w}" height="1.5" class="sh" fill-opacity="${r2(.05*(n-1-i)+.03)}"/>`}
+  let d='';for(let i=1;i<n;i++)d+=`M${-w/2} ${r2(-h/2+i*1.5)}H${w/2}`;return s+P(d,'ln');}
+const TIMP=[32,29,26,23,20];
+const CAT={
+  chair:{n:'Chair',g:'Seating',w:1.5,h:1.5,fs:.55,draw:()=>R(-.7,-.6,1.4,1.3,'b',.25)+R(-.75,-.75,1.5,.34,'k',.12)},
+  stand:{n:'Music stand',g:'Seating',w:1.7,h:.5,fs:.5,draw:()=>R(-.85,-.17,1.7,.34,'k',.07)+C(0,.05,.09,'b')},
+  stool:{n:'Stool',g:'Seating',w:1.3,h:1.3,fs:.5,draw:()=>C(0,0,.62,'b')+C(0,0,.25,'ln')},
+  podium:{n:'Podium',g:'Seating',w:3,h:3,fs:.7,tag:'Podium',draw:()=>R(-1.5,-1.5,3,3,'b',.15)+R(-1.3,-1.3,2.6,2.6,'ln',.1)},
+  cstand:{n:'Conductor stand',g:'Seating',w:2.2,h:.6,fs:.5,draw:()=>R(-1.1,-.22,2.2,.44,'k',.08)},
+  piano:{n:'Grand piano',g:'Keyboards',w:5,h:8,fs:.8,tag:'Piano',draw:()=>P('M-2.5 2.6H2.5V1.4C2.5 -.4 .8 -.6 .5 -2C.2 -3.4 -.6 -4 -1.4 -4C-2.2 -4 -2.5 -3.4 -2.5 -2.6Z','b')+R(-2.35,1.95,4.7,.55,'b2',.05)+R(-1.4,3.05,2.8,.95,'b',.1)},
+  upright:{n:'Upright piano',g:'Keyboards',w:5,h:3.8,fs:.7,tag:'Upright',draw:()=>R(-2.5,-1.9,5,2.1,'b',.1)+R(-2.3,.2,4.6,.45,'b2',.05)+R(-1.4,.95,2.8,.95,'b',.1)},
+  keyboard:{n:'Keyboard on stand',g:'Keyboards',w:4.6,h:2.8,fs:.6,tag:'Keys',draw:()=>R(-2.3,-1.4,4.6,1.1,'b',.1)+R(-2.2,-.6,4.4,.3,'b2',.03)+R(-.7,.4,1.4,1,'b',.12)},
+  marimba:{n:'Marimba',g:'Percussion',w:8.5,h:3.2,fs:.75,tag:'Marimba',draw:()=>mallets(8.5,3.2)},
+  xylo:{n:'Xylophone',g:'Percussion',w:5.5,h:2.6,fs:.65,tag:'Xylo',draw:()=>mallets(5.5,2.6)},
+  vibes:{n:'Vibraphone',g:'Percussion',w:4.6,h:2.9,fs:.65,tag:'Vibes',draw:()=>mallets(4.6,2.9)},
+  glock:{n:'Bells / glockenspiel',g:'Percussion',w:2.8,h:1.7,fs:.5,tag:'Bells',draw:()=>mallets(2.8,1.7)},
+  chimes:{n:'Chimes',g:'Percussion',w:5,h:2,fs:.6,tag:'Chimes',draw:()=>{let s=R(-2.5,-1,5,2,'b',.1);for(let i=0;i<9;i++)s+=C(-2.05+i*.51,-.35,.16,'ln');for(let i=0;i<9;i++)s+=C(-2.05+i*.51,.35,.16,'ln');return s}},
+  timp:{n:'Timpani',g:'Percussion',fs:.6,sz:29,tagf:it=>`${it.sz||29}″`,draw:(it,w)=>C(0,0,w/2,'b')+C(0,0,w/2-.18,'ln')},
+  bassdrum:{n:'Concert bass drum',g:'Percussion',w:3.3,h:2,fs:.55,tag:'Bass dr.',draw:()=>R(-1.65,-1,3.3,2,'b',.15)+P('M-1.35 -1V1M1.35 -1V1','ln')},
+  snare:{n:'Snare drum',g:'Percussion',w:1.4,h:1.4,fs:.45,tag:'SD',draw:()=>C(0,0,.65,'b')+C(0,0,.5,'ln')},
+  toms:{n:'Concert toms (4)',g:'Percussion',w:4,h:2.6,fs:.5,tag:'Toms',draw:()=>C(-1.4,.2,.5,'b')+C(-.45,-.3,.55,'b')+C(.6,-.3,.62,'b')+C(1.5,.35,.5,'b')},
+  drumset:{n:'Drum set',g:'Percussion',w:6.4,h:5.4,fs:.6,tag:'Drum set',draw:()=>C(0,-1.9,.6,'b')+R(-.8,-.1,1.6,1.5,'b',.2)+C(1,-.8,.62,'b')+C(.45,.15,.45,'b')+C(-.5,.1,.5,'b')+C(-1.45,-.8,.75,'b')+C(2.1,-.75,.62,'cy')+C(1.8,1.45,.9,'cy')+C(-1.85,1.25,1,'cy')},
+  cymbal:{n:'Suspended cymbal',g:'Percussion',w:1.8,h:1.8,fs:.45,draw:()=>C(0,0,.85,'cy')+C(0,0,.1,'k')},
+  gong:{n:'Tam-tam / gong',g:'Percussion',w:3.6,h:1.6,fs:.5,tag:'Gong',draw:()=>R(-1.8,-.3,3.6,.6,'b',.1)+P('M-1.5 -.8V.8M1.5 -.8V.8','ln')},
+  congas:{n:'Congas',g:'Percussion',w:3,h:1.8,fs:.45,tag:'Congas',draw:()=>C(-.9,0,.55,'b')+C(.15,-.15,.6,'b')+C(1.05,.25,.45,'b')},
+  trap:{n:'Trap table',g:'Percussion',w:3,h:2,fs:.5,tag:'Trap',draw:()=>R(-1.5,-1,3,2,'b',.08)+P('M-1.5 -1L1.5 1M1.5 -1L-1.5 1','ln')},
+  harp:{n:'Harp',g:'Other instruments',w:2.4,h:3.6,fs:.55,tag:'Harp',draw:()=>P('M-.9 -1.6L.9 -1.6L.6 .6L-.4 .6Z','b')+C(0,1.25,.5,'b')},
+  bass:{n:'String bass + stool',g:'Other instruments',w:1.8,h:3,fs:.45,tag:'Bass',draw:()=>C(0,-.8,.55,'b')+P('M0 .1C.75 .1 .75 1.4 0 1.4C-.75 1.4 -.75 .1 0 .1Z','b2')},
+  amp:{n:'Amplifier',g:'Other instruments',w:2,h:1.3,fs:.45,tag:'Amp',draw:()=>R(-1,-.65,2,1.3,'b2',.1)+R(-.8,.35,1.6,.18,'k',.04)},
+  riser3:{n:'Choral riser, 3 step',g:'Risers & staging',w:6,h:4.5,fs:.6,draw:()=>riser(3)},
+  riser4:{n:'Choral riser, 4 step',g:'Risers & staging',w:6,h:6,fs:.6,draw:()=>riser(4)},
+  platform:{n:'Platform / deck',g:'Risers & staging',rs:1,w:8,h:4,fs:.7,ht:'8″',tagf:it=>it.ht||'',draw:(it,w,h)=>R(-w/2,-h/2,w,h,'b',.08)+P(`M${-w/2+.3} ${-h/2+.3}L${w/2-.3} ${h/2-.3}M${w/2-.3} ${-h/2+.3}L${-w/2+.3} ${h/2-.3}`,'ln')},
+  table:{n:'Table',g:'Risers & staging',rs:1,w:6,h:2.5,fs:.6,tag:'Table',draw:(it,w,h)=>R(-w/2,-h/2,w,h,'b',.1)},
+  area:{n:'Marked area',g:'Risers & staging',rs:1,w:10,h:6,fs:.8,tag:'Area',draw:(it,w,h)=>R(-w/2,-h/2,w,h,'ar',.2)},
+  text:{n:'Text note',g:'Risers & staging',fs:1,tx:1,draw:(it,w,h)=>R(-w/2,-h/2,w,h,'hit')},
+};
+const KITS={
+  timpset:{n:'Timpani set (4)',g:'Percussion',items:[{t:'timp',sz:32,x:3.2,y:-.9},{t:'timp',sz:29,x:1.15,y:.3},{t:'timp',sz:26,x:-1.1,y:.3},{t:'timp',sz:23,x:-3.05,y:-.85},{t:'stool',x:0,y:-2.1}]},
+  section:{n:'Chair + stand',g:'Seating',items:[{t:'chair',x:0,y:-.8},{t:'stand',x:0,y:.8}]},
+};
+const GROUPS=['Seating','Risers & staging','Percussion','Keyboards','Other instruments'];
+const COLORS=['','#fde68a','#fecaca','#bfdbfe','#bbf7d0','#e9d5ff','#fed7aa','#fbcfe8','#a5f3fc','#cbd5e1'];
+
+function dims(it){const c=CAT[it.t];
+  if(c.rs)return{w:it.w||c.w,h:it.h||c.h};
+  if(it.t==='timp'){const d=(it.sz||29)/12+.2;return{w:d,h:d}}
+  if(c.tx){const fs=it.fs||1,lines=String(it.l||'Text').split('\n');const mx=Math.max(...lines.map(l=>l.length));return{w:Math.max(1,mx*fs*.56+.4),h:lines.length*fs*1.2+.3}}
+  return{w:c.w,h:c.h};}
+
+/* ---------- state ---------- */
+const blank=()=>({v:1,title:'',date:'',notes:'',items:[],nid:1,ng:1});
+let S=blank(),curName=null;
+const UI={showGrid:true,snap:true,showLabels:true,showHouse:true,grid:.5};
+try{Object.assign(UI,JSON.parse(localStorage.getItem('stp-ui')||'{}'))}catch(e){}
+const saveUI=()=>{try{localStorage.setItem('stp-ui',JSON.stringify(UI))}catch(e){}};
+let sel=new Set(),view={x:0,y:0,s:10},clip=null;
+let hist=[],hi=-1;
+const byId=id=>S.items.find(i=>i.id===id);
+function snapshot(){return JSON.stringify(S)}
+function commit(){hist=hist.slice(0,hi+1);hist.push(snapshot());if(hist.length>150)hist.shift();hi=hist.length-1;persist();updUndo()}
+function persist(){try{localStorage.setItem('stp-current',JSON.stringify({S,curName}))}catch(e){}}
+function restore(i){S=JSON.parse(hist[i]);sel=new Set([...sel].filter(id=>byId(id)));renderItems();renderProps();renderPull();persist();updUndo()}
+function undo(){if(hi>0){hi--;restore(hi)}}
+function redo(){if(hi<hist.length-1){hi++;restore(hi)}}
+function updUndo(){document.querySelectorAll('[data-act=undo]').forEach(b=>b.disabled=hi<=0);document.querySelectorAll('[data-act=redo]').forEach(b=>b.disabled=hi>=hist.length-1)}
+
+/* ---------- canvas, view ---------- */
+const svg=$('cv'),Ls=$('L-stage'),Lg=$('L-grid'),Li=$('L-items'),Lo=$('L-over');
+function applyView(){const r=svg.getBoundingClientRect();if(!r.width)return;svg.setAttribute('viewBox',`${view.x} ${view.y} ${r.width/view.s} ${r.height/view.s}`);status()}
+function toW(e){const r=svg.getBoundingClientRect();return{x:view.x+(e.clientX-r.left)/view.s,y:view.y+(e.clientY-r.top)/view.s}}
+function fit(){const r=svg.getBoundingClientRect();if(!r.width)return;const b={x1:-74,x2:48,y1:-44,y2:UI.showHouse?22:10};
+  for(const it of S.items){b.x1=Math.min(b.x1,it.x-4);b.x2=Math.max(b.x2,it.x+4);b.y1=Math.min(b.y1,it.y-4);b.y2=Math.max(b.y2,it.y+4)}
+  const bw=b.x2-b.x1,bh=b.y2-b.y1;view.s=Math.min(r.width/bw,r.height/bh)*.97;
+  view.x=(b.x1+b.x2)/2-r.width/view.s/2;view.y=(b.y1+b.y2)/2-r.height/view.s/2;renderAll()}
+function zoomAt(sx,sy,f){const r=svg.getBoundingClientRect();const wx=view.x+sx/view.s,wy=view.y+sy/view.s;
+  const ns=Math.min(90,Math.max(2,view.s*f));if(ns===view.s)return;view.s=ns;view.x=wx-sx/ns;view.y=wy-sy/ns;renderGrid();renderItems();applyView()}
+
+function ftin(v){const a=Math.abs(v);let f=Math.floor(a),i=Math.round((a-f)*12);if(i===12){f++;i=0}return i?`${f}′ ${i}″`:`${f}′`}
+function where(x,y){const sx=Math.abs(x)<.05?'center':`${ftin(x)} ${x<0?'SR':'SL'}`;const sy=Math.abs(y)<.05?'on curtain line':`${ftin(y)} ${y<0?'US':'DS'}`;return `${sx} · ${sy}`}
+let lastPtr=null;
+function status(){let s=`Zoom ${Math.round(view.s*10)}%`;if(lastPtr)s=where(lastPtr.x,lastPtr.y)+'  ·  '+s;if(sel.size===1){const it=byId([...sel][0]);if(it)s=`${CAT[it.t].n}: ${where(it.x,it.y)}  ·  `+`Zoom ${Math.round(view.s*10)}%`}else if(sel.size>1)s=`${sel.size} selected  ·  `+s;$('status').textContent=s}
+let hintT;function hint(t){const h=$('hint');h.textContent=t;h.classList.add('show');clearTimeout(hintT);hintT=setTimeout(()=>h.classList.remove('show'),1800)}
+
+/* ---------- static drawing ---------- */
+const pts=a=>a.map(p=>p.join(',')).join(' ');
+function renderStage(){
+  const [p1,p2]=V.pros,ay=V.apron;let s='';
+  s+=`<polygon class="st-floor" points="${pts(V.floor)}"/>`;
+  s+=`<rect class="st-apron" x="${p1}" y="0" width="${p2-p1}" height="${ay}"/>`;
+  s+=`<rect class="st-wing" x="-68.6" y="-42" width="${p1+68.6}" height="42"/><rect class="st-wing" x="${p2}" y="-42" width="${46.5-p2}" height="42"/>`;
+  if(UI.showHouse){
+    /* house floor in front of the stage, then the first rows of audience seats (arcs centered far upstage) */
+    const hc=-92;const arc=(r,xe)=>{const ye=hc+Math.sqrt(r*r-xe*xe);return `M${-xe} ${r2(ye)}A${r} ${r} 0 0 0 ${xe} ${r2(ye)}`};
+    s+=`<path class="st-house" d="M${p1} ${ay}L-35 12.3${arc(110,35).replace(/^M[^A]+/,'')}L${p2} ${ay}"/>`;
+    for(const r of [113,116.2,119.4,122.6])s+=`<path class="st-seat" d="${arc(r,r<117?31:40)}"/>`;
+    s+=`<text class="st-lbl2" x="0" y="15.3" font-size="1.1" text-anchor="middle">House floor</text>`;
+    s+=`<text class="st-lbl" x="0" y="33.5" font-size="1.8" text-anchor="middle">AUDIENCE</text>`;
+  }
+  s+=`<path class="st-dash" d="M${p1} 0H${p2}"/><path class="st-thin" d="M${p1} ${ay}H${p2}M${p1} 0V${ay}M${p2} 0V${ay}"/>`;
+  /* walls, with the upstage doors left open */
+  const w=V.wall,d=V.door;let path='M'+w.slice(0,9).map(p=>p.join(' ')).join('L');
+  path+=`L${d.x1} ${d.y}M${d.x2} ${d.y}L`+w.slice(9).map(p=>p.join(' ')).join('L');
+  s+=`<path class="st-wall" d="${path}"/>`;
+  s+=`<path class="st-thin" d="M${d.x1} ${d.y}A4.2 4.2 0 0 1 ${d.x1+4.2} ${d.y+4.2}M${d.x2} ${d.y}A4.2 4.2 0 0 0 ${d.x2-4.2} ${d.y+4.2}" opacity=".5"/>`;
+  s+=`<text class="st-lbl2" x="${(d.x1+d.x2)/2}" y="${d.y+5.6}" font-size=".9" text-anchor="middle">Doors to corridor</text>`;
+  s+=`<rect class="st-pil" x="${p1-1.4}" y="-.8" width="1.4" height="1.6"/><rect class="st-pil" x="${p2}" y="-.8" width="1.4" height="1.6"/>`;
+  s+=`<text class="st-lbl" x="-51" y="-21" font-size="1.6" text-anchor="middle">STAGE RIGHT</text><text class="st-lbl2" x="-51" y="-18.8" font-size=".95" text-anchor="middle">wing</text>`;
+  s+=`<text class="st-lbl" x="39.4" y="-21" font-size="1.3" text-anchor="middle">STAGE LEFT</text><text class="st-lbl2" x="39.4" y="-19.1" font-size=".95" text-anchor="middle">wing</text>`;
+  s+=`<text class="st-lbl" x="0" y="-39.6" font-size="1.4" text-anchor="middle">UPSTAGE</text>`;
+  s+=`<text class="st-lbl2" x="${p2-1}" y="-.7" font-size=".85" text-anchor="end">main curtain line</text>`;
+  s+=`<text class="st-lbl2" x="${p2-1}" y="${ay-.6}" font-size=".85" text-anchor="end">apron edge</text>`;
+  Ls.innerHTML=s;
+}
+function renderGrid(){
+  if(!UI.showGrid){Lg.innerHTML='';return}
+  const b=V.bounds,g=UI.grid,minor=view.s*g>=7?g:(view.s>=6?1:5);let dm='',dM='',t='';
+  for(let x=Math.ceil(b.x1/minor)*minor;x<=b.x2;x+=minor){x=r2(x);(Math.abs(x%5)<1e-6?(dM+=`M${x} ${b.y1}V${b.y2}`):(dm+=`M${x} ${b.y1}V${b.y2}`))}
+  for(let y=Math.ceil(b.y1/minor)*minor;y<=b.y2;y+=minor){y=r2(y);(Math.abs(y%5)<1e-6?(dM+=`M${b.x1} ${y}H${b.x2}`):(dm+=`M${b.x1} ${y}H${b.x2}`))}
+  for(let x=-60;x<=40;x+=10)if(x)t+=`<text class="g-num" x="${x}" y="-42.7" text-anchor="middle">${Math.abs(x)}′ ${x<0?'SR':'SL'}</text>`;
+  t+=`<text class="g-num" x="0" y="-42.7" text-anchor="middle">center</text>`;
+  for(let y=-40;y<=20;y+=10)if(y)t+=`<text class="g-num" x="-69.3" y="${y+.3}" text-anchor="end">${Math.abs(y)}′ ${y<0?'US':'DS'}</text>`;
+  Lg.innerHTML=`<path class="g-min" d="${dm}"/><path class="g-maj" d="${dM}"/>`+t+`<path class="st-dash" d="M0 -42V${V.apron}" opacity=".35"/>`;
+}
+
+/* ---------- items ---------- */
+function labelOf(it){const c=CAT[it.t];if(c.tx)return it.l||'Text';if(it.l)return it.l;if(c.tagf)return c.tagf(it);return c.tag||''}
+function itemSVG(it){
+  const c=CAT[it.t];if(!c)return'';const {w,h}=dims(it);const on=sel.has(it.id);
+  let inner=R(-w/2,-h/2,w,h,'hit')+c.draw(it,w,h);
+  if(on){inner+=`<rect class="selbox" x="${r2(-w/2-.3)}" y="${r2(-h/2-.3)}" width="${r2(w+.6)}" height="${r2(h+.6)}" rx=".2"/>`;
+    if(sel.size===1){const hr=7/view.s,hy=-h/2-.3-22/view.s;inner+=`<g class="rh" data-h="1"><line x1="0" y1="${r2(-h/2-.3)}" x2="0" y2="${r2(hy)}"/><circle cx="0" cy="${r2(hy)}" r="${r2(hr)}"/></g>`}}
+  let txt='';const lab=labelOf(it);
+  if(lab&&(UI.showLabels||c.tx)){
+    const fs=c.tx?(it.fs||1):(it.lfs||c.fs||.6);const lines=String(lab).split('\n');
+    const y0=-(lines.length-1)*fs*1.2/2+fs*.35;
+    txt=`<text class="${c.tx?'tx':'in'}" font-size="${fs}" text-anchor="middle">`+lines.map((l,i)=>`<tspan x="0" y="${r2(y0+i*fs*1.2)}">${esc(l)}</tspan>`).join('')+`</text>`;}
+  return `<g class="it${on?' on':''}${it.c?' cc':''}" data-id="${it.id}" transform="translate(${r2(it.x)} ${r2(it.y)})"${it.c?` style="--cf:${it.c}"`:''}><g transform="rotate(${r2(it.r||0)})">${inner}</g>${txt}</g>`;
+}
+function renderItems(){
+  /* draw big things first so chairs and stands sit on top of risers and platforms */
+  const order=it=>({area:0,platform:1,riser3:1,riser4:1,table:2}[it.t]??3);
+  Li.innerHTML=[...S.items].sort((a,b)=>order(a)-order(b)).map(itemSVG).join('');status()}
+function moveEls(ids){for(const id of ids){const it=byId(id),el=Li.querySelector(`[data-id="${id}"]`);if(it&&el){el.setAttribute('transform',`translate(${r2(it.x)} ${r2(it.y)})`);el.firstChild.setAttribute('transform',`rotate(${r2(it.r||0)})`)}}status()}
+function renderAll(){renderStage();renderGrid();renderItems();applyView()}
+
+function newItem(t,x,y,extra={}){const c=CAT[t];const it={id:S.nid++,t,x:r2(x),y:r2(y),r:0,...extra};
+  if(c.rs&&!it.w){it.w=c.w;it.h=c.h}if(c.ht&&it.ht==null)it.ht=c.ht;if(t==='timp'&&!it.sz)it.sz=c.sz;if(c.tx&&!it.l)it.l='Text';
+  S.items.push(it);return it}
+const snapV=v=>UI.snap?Math.round(v/UI.grid)*UI.grid:v;
+function freeSpot(x,y){ /* step new things down and to the right so they don't land on top of each other */
+  x=snapV(x);y=snapV(y);for(let k=0;k<30&&S.items.some(o=>Math.abs(o.x-x)<1.2&&Math.abs(o.y-y)<1.2);k++){x+=2;y+=2}return{x,y}}
+function addAt(key,x,y,exact){
+  const ids=[];if(!exact)({x,y}=freeSpot(x,y));
+  if(KITS[key]){const g=S.ng++;for(const k of KITS[key].items){const it=newItem(k.t,snapV(x)+k.x,snapV(y)+k.y,{r:k.r||0,g});if(k.sz)it.sz=k.sz;ids.push(it.id)}}
+  else{const it=newItem(key,snapV(x),snapV(y));ids.push(it.id)}
+  sel=new Set(ids);commit();renderItems();renderProps();renderPull();
+}
+function viewCenter(){const r=svg.getBoundingClientRect();let x=view.x+r.width/view.s/2,y=view.y+r.height/view.s/2;
+  x=Math.max(-66,Math.min(44,x));y=Math.max(-40,Math.min(6,y));return{x,y}}
+
+/* ---------- palette ---------- */
+function preview(key){
+  const parts=KITS[key]?KITS[key].items.map(k=>({...k,id:0})):[{t:key,x:0,y:0,r:0,sz:29,l:'Aa',...(CAT[key].rs?{w:CAT[key].w,h:CAT[key].h}:{})}];
+  let x1=1e9,y1=1e9,x2=-1e9,y2=-1e9;for(const p of parts){const d=dims(p);x1=Math.min(x1,p.x-d.w/2);x2=Math.max(x2,p.x+d.w/2);y1=Math.min(y1,p.y-d.h/2);y2=Math.max(y2,p.y+d.h/2)}
+  const pad=.3;const body=parts.map(p=>{const c=CAT[p.t],d=dims(p);return `<g class="it" transform="translate(${p.x} ${p.y}) rotate(${p.r||0})">${c.tx?`<text class="tx" font-size="1" text-anchor="middle" y=".35">Aa</text>`:c.draw(p,d.w,d.h)}</g>`}).join('');
+  return `<svg viewBox="${x1-pad} ${y1-pad} ${x2-x1+2*pad} ${y2-y1+2*pad}" aria-hidden="true">${body}</svg>`;
+}
+function sizeTxt(key){if(KITS[key])return'';const c=CAT[key];if(key==='timp')return'23″ to 32″';if(c.tx)return'';const f=v=>ftin(v).replace(/ /g,'');return `${f(c.w)} × ${f(c.h)}`}
+function buildPalette(){
+  let html='';
+  for(const g of GROUPS){
+    const keys=[...Object.keys(CAT).filter(k=>CAT[k].g===g),...Object.keys(KITS).filter(k=>KITS[k].g===g)];
+    html+=`<details class="pal-grp"${g==='Seating'||g==='Percussion'||g==='Risers & staging'?' open':''}><summary>${g}</summary><div class="pal-list">`+
+      keys.map(k=>`<button class="pal" draggable="true" data-add="${k}" title="Add ${esc((CAT[k]||KITS[k]).n)}">${preview(k)}<span>${esc((CAT[k]||KITS[k]).n)}</span><small>${sizeTxt(k)}</small></button>`).join('')+`</div></details>`;
+  }
+  $('palette').innerHTML=html;
+  $('palette').querySelectorAll('[data-add]').forEach(b=>{
+    b.addEventListener('click',()=>{const c=viewCenter();addAt(b.dataset.add,c.x,c.y);hint('Added. Drag it into place.')});
+    b.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain','stp:'+b.dataset.add);e.dataTransfer.effectAllowed='copy'});
+  });
+}
+svg.addEventListener('dragover',e=>{e.preventDefault();e.dataTransfer.dropEffect='copy'});
+svg.addEventListener('drop',e=>{e.preventDefault();const d=e.dataTransfer.getData('text/plain');if(!d.startsWith('stp:'))return;const p=toW(e);addAt(d.slice(4),p.x,p.y,true)});
+
+/* ---------- pointer interaction ---------- */
+let drag=null,space=false;const ptrs=new Map();
+function selectIds(ids,add){if(!add)sel=new Set();ids.forEach(i=>sel.add(i))}
+function groupOf(it){return it.g?S.items.filter(o=>o.g===it.g).map(o=>o.id):[it.id]}
+svg.addEventListener('pointerdown',e=>{
+  svg.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(ptrs.size===2){drag={mode:'pinch',d0:pinchDist(),s0:view.s};return}
+  const p=toW(e);
+  if(e.button===1||space||e.button===2){drag={mode:'pan',sx:e.clientX,sy:e.clientY,vx:view.x,vy:view.y};svg.classList.add('panning');e.preventDefault();return}
+  const h=e.target.closest('[data-h]');
+  if(h&&sel.size===1){const it=byId([...sel][0]);drag={mode:'rot',it,r0:it.r};return}
+  const g=e.target.closest('.it');
+  if(g){const it=byId(+g.dataset.id);const ids=groupOf(it);
+    if(e.shiftKey||e.ctrlKey||e.metaKey){if(sel.has(it.id)){ids.forEach(i=>sel.delete(i));renderItems();renderProps();return}selectIds(ids,true)}
+    else if(!sel.has(it.id))selectIds(ids,false);
+    renderItems();renderProps();
+    drag={mode:'move',p0:p,anchor:it,a0:{x:it.x,y:it.y},start:new Map([...sel].map(id=>{const o=byId(id);return[id,{x:o.x,y:o.y}]})),moved:false};return}
+  if(e.pointerType==='touch'){drag={mode:'pan',sx:e.clientX,sy:e.clientY,vx:view.x,vy:view.y,tap:true};return}
+  drag={mode:'marq',p0:p,add:e.shiftKey};
+});
+function pinchDist(){const a=[...ptrs.values()];return Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)}
+svg.addEventListener('pointermove',e=>{
+  const p=toW(e);lastPtr=p;
+  if(ptrs.has(e.pointerId))ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(!drag){status();return}
+  if(drag.mode==='pinch'&&ptrs.size===2){const a=[...ptrs.values()],r=svg.getBoundingClientRect();const cx=(a[0].x+a[1].x)/2-r.left,cy=(a[0].y+a[1].y)/2-r.top;zoomAt(cx,cy,drag.s0*pinchDist()/drag.d0/view.s);return}
+  if(drag.mode==='pan'){view.x=drag.vx-(e.clientX-drag.sx)/view.s;view.y=drag.vy-(e.clientY-drag.sy)/view.s;if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>4)drag.tap=false;applyView();return}
+  if(drag.mode==='move'){
+    let dx=p.x-drag.p0.x,dy=p.y-drag.p0.y;if(!drag.moved&&Math.hypot(dx,dy)*view.s<3)return;drag.moved=true;
+    if(UI.snap&&!e.altKey){dx=snapV(drag.a0.x+dx)-drag.a0.x;dy=snapV(drag.a0.y+dy)-drag.a0.y}
+    for(const [id,s0] of drag.start){const o=byId(id);o.x=r2(s0.x+dx);o.y=r2(s0.y+dy)}moveEls(drag.start.keys());return}
+  if(drag.mode==='rot'){const it=drag.it;let a=deg(Math.atan2(p.x-it.x,-(p.y-it.y)));if(!e.shiftKey)a=Math.round(a/15)*15;it.r=normA(r2(a));moveEls([it.id]);drag.moved=true;status();return}
+  if(drag.mode==='marq'){const x=Math.min(p.x,drag.p0.x),y=Math.min(p.y,drag.p0.y),w=Math.abs(p.x-drag.p0.x),h=Math.abs(p.y-drag.p0.y);drag.box={x,y,w,h};Lo.innerHTML=`<rect class="marq" x="${x}" y="${y}" width="${w}" height="${h}"/>`}
+});
+function endPtr(e){
+  ptrs.delete(e.pointerId);if(!drag)return;const d=drag;
+  if(d.mode==='pinch'){if(ptrs.size<2)drag=null;return}
+  drag=null;svg.classList.remove('panning');
+  if(d.mode==='pan'){if(d.tap&&sel.size){sel.clear();renderItems();renderProps()}return}
+  if(d.mode==='move'){if(d.moved){commit();renderItems();renderProps()}return}
+  if(d.mode==='rot'){if(d.moved){commit();renderProps()}return}
+  if(d.mode==='marq'){Lo.innerHTML='';const b=d.box;if(!b||b.w*view.s<4&&b.h*view.s<4){if(!d.add&&sel.size){sel.clear();renderItems();renderProps()}return}
+    const ids=S.items.filter(o=>o.x>=b.x&&o.x<=b.x+b.w&&o.y>=b.y&&o.y<=b.y+b.h).map(o=>o.id);selectIds(ids,d.add);renderItems();renderProps()}
+}
+svg.addEventListener('pointerup',endPtr);svg.addEventListener('pointercancel',endPtr);
+svg.addEventListener('pointerleave',()=>{lastPtr=null;status()});
+svg.addEventListener('contextmenu',e=>e.preventDefault());
+svg.addEventListener('dblclick',e=>{const g=e.target.closest('.it');if(!g)return;sel=new Set([+g.dataset.id]);renderItems();renderProps();hint('Picked one item out of its group.')});
+svg.addEventListener('wheel',e=>{e.preventDefault();const r=svg.getBoundingClientRect();
+  /* pinch and mouse wheels zoom; two-finger trackpad scrolling pans */
+  const wheel=e.deltaMode!==0||(e.deltaX===0&&Math.abs(e.deltaY)>=50&&Number.isInteger(e.deltaY));
+  if(e.ctrlKey||wheel)zoomAt(e.clientX-r.left,e.clientY-r.top,Math.exp(-Math.max(-100,Math.min(100,e.deltaY*(e.deltaMode?33:1)))*(e.ctrlKey?.01:.0025)));
+  else{view.x+=e.deltaX/view.s;view.y+=e.deltaY/view.s;applyView()}},{passive:false});
+
+/* ---------- actions ---------- */
+function selItems(){return S.items.filter(i=>sel.has(i.id))}
+function del(){if(!sel.size)return;S.items=S.items.filter(i=>!sel.has(i.id));sel.clear();commit();renderItems();renderProps();renderPull()}
+function cloneSel(dx,dy){const gm=new Map();const ids=[];for(const it of selItems()){const n={...it,id:S.nid++,x:r2(it.x+dx),y:r2(it.y+dy)};if(it.g){if(!gm.has(it.g))gm.set(it.g,S.ng++);n.g=gm.get(it.g)}S.items.push(n);ids.push(n.id)}sel=new Set(ids);commit();renderItems();renderProps();renderPull()}
+function rotSel(da){const its=selItems();if(!its.length)return;
+  if(its.length===1){its[0].r=normA(r2((its[0].r||0)+da))}else{const cx=its.reduce((a,i)=>a+i.x,0)/its.length,cy=its.reduce((a,i)=>a+i.y,0)/its.length,c=Math.cos(rad(da)),s=Math.sin(rad(da));
+    for(const i of its){const x=i.x-cx,y=i.y-cy;i.x=r2(cx+x*c-y*s);i.y=r2(cy+x*s+y*c);i.r=normA(r2((i.r||0)+da))}}
+  commit();renderItems();renderProps()}
+function nudge(dx,dy){if(!sel.size)return;for(const i of selItems()){i.x=r2(i.x+dx);i.y=r2(i.y+dy)}moveEls(sel);clearTimeout(nudge.t);nudge.t=setTimeout(()=>{commit();renderProps()},350)}
+function group(){if(sel.size<2)return;const g=S.ng++;selItems().forEach(i=>i.g=g);commit();hint('Grouped. They now move together.')}
+function ungroup(){selItems().forEach(i=>delete i.g);commit();hint('Ungrouped.')}
+function setProp(k,v,all){const its=all?selItems():selItems().slice(0,1);for(const i of its){if(v===''||v==null)delete i[k];else i[k]=v}commit();renderItems();renderPull()}
+
+/* ---------- properties panel ---------- */
+function swatches(cur){return `<div class="sw" role="group" aria-label="Color">`+COLORS.map(c=>`<button type="button" class="${c?'':'none'}" data-color="${c}" aria-pressed="${(cur||'')===c}" title="${c?'Color':'No color'}" style="${c?`background:${c}`:''}"></button>`).join('')+`</div>`}
+function renderProps(){
+  const el=$('props'),its=selItems();status();
+  if(!its.length){el.innerHTML=`<p class="muted-note mb-2">Nothing selected.</p><p class="muted-note mb-0">Click something on the stage to move, turn, label or color it. Drag a box on empty stage to pick several at once.</p>`;return}
+  if(its.length>1){
+    const grouped=its.every(i=>i.g&&i.g===its[0].g);
+    el.innerHTML=`<div class="fw-bold mb-2">${its.length} items${grouped?' (grouped)':''}</div>
+      <label class="form-label">Turn together</label>
+      <div class="btn-group w-100 mb-3" role="group"><button class="btn btn-sm btn-outline-secondary" data-r="-90">−90°</button><button class="btn btn-sm btn-outline-secondary" data-r="-15">−15°</button><button class="btn btn-sm btn-outline-secondary" data-r="15">+15°</button><button class="btn btn-sm btn-outline-secondary" data-r="90">+90°</button></div>
+      <label class="form-label">Color all</label>${swatches('')}
+      <div class="d-flex flex-wrap gap-2 mt-3">
+        <button class="btn btn-sm btn-outline-secondary" data-act="dup"><i class="fa-duotone fa-light fa-clone fa-fw ico" aria-hidden="true"></i>Duplicate</button>
+        ${grouped?`<button class="btn btn-sm btn-outline-secondary" data-act="ungroup"><i class="fa-duotone fa-light fa-object-ungroup fa-fw ico" aria-hidden="true"></i>Ungroup</button>`:`<button class="btn btn-sm btn-outline-secondary" data-act="group"><i class="fa-duotone fa-light fa-object-group fa-fw ico" aria-hidden="true"></i>Group</button>`}
+        <button class="btn btn-sm btn-outline-danger" data-act="del"><i class="fa-duotone fa-light fa-trash-can fa-fw ico" aria-hidden="true"></i>Delete</button></div>`;
+  }else{
+    const it=its[0],c=CAT[it.t],d=dims(it);
+    let extra='';
+    if(c.rs)extra+=`<div class="row g-2 mb-2"><div class="col"><label class="form-label" for="p-w">Width (ft)</label><input class="form-control form-control-sm" type="number" id="p-w" min="1" max="100" step="0.5" value="${it.w}"></div><div class="col"><label class="form-label" for="p-h">Depth (ft)</label><input class="form-control form-control-sm" type="number" id="p-h" min="1" max="60" step="0.5" value="${it.h}"></div></div>`;
+    if(it.t==='platform')extra+=`<div class="mb-2"><label class="form-label" for="p-ht">Height</label><select class="form-select form-select-sm" id="p-ht">${['','8″','16″','24″','32″'].map(v=>`<option${(it.ht||'')===v?' selected':''} value="${v}">${v||'not shown'}</option>`).join('')}</select></div>`;
+    if(it.t==='timp')extra+=`<div class="mb-2"><label class="form-label" for="p-sz">Drum size</label><select class="form-select form-select-sm" id="p-sz">${TIMP.map(v=>`<option${(it.sz||29)===v?' selected':''} value="${v}">${v}″</option>`).join('')}</select></div>`;
+    if(c.tx)extra+=`<div class="mb-2"><label class="form-label" for="p-fs">Text size</label><select class="form-select form-select-sm" id="p-fs">${[[.6,'Small'],[1,'Medium'],[1.6,'Large'],[2.6,'Huge']].map(([v,n])=>`<option${(it.fs||1)===v?' selected':''} value="${v}">${n}</option>`).join('')}</select></div>`;
+    el.innerHTML=`<div class="fw-bold">${esc(c.n)}${it.g?' <span class="badge text-bg-secondary fw-normal">in a group</span>':''}</div>
+      <div class="meas mb-2">${c.tx?'':`${ftin(d.w)} × ${ftin(d.h)} · `}${where(it.x,it.y)}</div>
+      <div class="mb-2"><label class="form-label" for="p-l">${c.tx?'Text':'Label'}</label>${c.tx?`<textarea class="form-control form-control-sm" id="p-l" rows="2">${esc(it.l||'')}</textarea>`:`<input class="form-control form-control-sm" id="p-l" value="${esc(it.l||'')}" placeholder="${esc(labelOf({...it,l:''})||'e.g. Flute 1, Sara')}">`}</div>
+      <div class="row g-2 mb-2">
+        <div class="col-4"><label class="form-label" for="p-x" title="Feet from center. Negative is stage right.">Across</label><input class="form-control form-control-sm" type="number" step="0.5" id="p-x" value="${it.x}"></div>
+        <div class="col-4"><label class="form-label" for="p-y" title="Feet from the curtain line. Negative is upstage.">Up/down</label><input class="form-control form-control-sm" type="number" step="0.5" id="p-y" value="${it.y}"></div>
+        <div class="col-4"><label class="form-label" for="p-r">Turn °</label><input class="form-control form-control-sm" type="number" step="15" id="p-r" value="${it.r||0}"></div>
+      </div>
+      <div class="btn-group w-100 mb-2" role="group" aria-label="Turn"><button class="btn btn-sm btn-outline-secondary" data-r="-90">−90°</button><button class="btn btn-sm btn-outline-secondary" data-r="-15">−15°</button><button class="btn btn-sm btn-outline-secondary" data-r="15">+15°</button><button class="btn btn-sm btn-outline-secondary" data-r="90">+90°</button></div>
+      ${extra}
+      ${c.tx?'':`<label class="form-label">Color</label>${swatches(it.c)}`}
+      <div class="d-flex flex-wrap gap-2 mt-3">
+        <button class="btn btn-sm btn-outline-secondary" data-act="dup"><i class="fa-duotone fa-light fa-clone fa-fw ico" aria-hidden="true"></i>Duplicate</button>
+        ${it.g?`<button class="btn btn-sm btn-outline-secondary" data-act="selgroup"><i class="fa-duotone fa-light fa-object-group fa-fw ico" aria-hidden="true"></i>Whole group</button>`:''}
+        <button class="btn btn-sm btn-outline-danger" data-act="del"><i class="fa-duotone fa-light fa-trash-can fa-fw ico" aria-hidden="true"></i>Delete</button></div>`;
+    const num=(id,k,fn=v=>v)=>{const f=$(id);if(f)f.addEventListener('change',()=>{const v=parseFloat(f.value);if(isNaN(v))return;it[k]=fn(v);commit();renderItems();renderProps();renderPull()})};
+    num('p-x','x',r2);num('p-y','y',r2);num('p-r','r',v=>normA(v));num('p-w','w',v=>Math.max(.5,v));num('p-h','h',v=>Math.max(.5,v));num('p-sz','sz');num('p-fs','fs');
+    const l=$('p-l');l.addEventListener('input',()=>{it.l=l.value;renderItems()});l.addEventListener('change',()=>{if(!it.l&&!c.tx)delete it.l;commit()});
+    const ht=$('p-ht');if(ht)ht.addEventListener('change',()=>{it.ht=ht.value;commit();renderItems()});
+  }
+  el.querySelectorAll('[data-r]').forEach(b=>b.addEventListener('click',()=>rotSel(+b.dataset.r)));
+  el.querySelectorAll('[data-color]').forEach(b=>b.addEventListener('click',()=>{setProp('c',b.dataset.color,true);renderProps()}));
+}
+
+/* ---------- pull list ---------- */
+function pullRows(){
+  const m=new Map();const add=(k,n=1)=>m.set(k,(m.get(k)||0)+n);
+  for(const it of S.items){if(it.t==='text'||it.t==='area')continue;const c=CAT[it.t];
+    if(it.t==='timp')add(`Timpani ${it.sz||29}″`);else if(it.t==='platform')add(`Platform ${ftin(it.w)}×${ftin(it.h)}${it.ht?` (${it.ht} high)`:''}`.replace(/ /g,' '));else if(it.t==='table')add(`Table ${ftin(it.w)}×${ftin(it.h)}`);else add(c.n)}
+  const order=Object.keys(CAT).map(k=>CAT[k].n);
+  return [...m.entries()].sort((a,b)=>{const ia=order.findIndex(n=>a[0].startsWith(n.split(' ')[0])),ib=order.findIndex(n=>b[0].startsWith(n.split(' ')[0]));return ia-ib||a[0].localeCompare(b[0])});
+}
+function renderPull(){const rows=pullRows();
+  const html=rows.length?rows.map(([k,n])=>`<tr><td>${esc(k)}</td><td>${n}</td></tr>`).join(''):`<tr><td class="muted-note">Nothing on stage yet.</td></tr>`;
+  $('pull').innerHTML=html;$('print-pull').innerHTML=rows.length?`<b>Pull list</b>`+rows.map(([k,n])=>`<div><span>${esc(k)}</span><span>${n}</span></div>`).join(''):'';}
+
+/* ---------- builders ---------- */
+function arcSummary(){const rows=parseRows();const n=rows.reduce((a,b)=>a+b,0);const st=$('a-stand').value;const ns=st==='each'?n:st==='share'?rows.reduce((a,b)=>a+Math.ceil(b/2),0):0;
+  $('a-sum').textContent=rows.length?`${rows.length} rows · ${n} chairs · ${ns} stands. The back row sits about ${ftin(+$('a-r1').value+(rows.length-1)*+$('a-gap').value)} from the conductor.`:'Enter how many chairs go in each row.'}
+const parseRows=()=>$('a-rows').value.split(/[,\s]+/).map(v=>parseInt(v,10)).filter(v=>v>0&&v<80).slice(0,15);
+['a-rows','a-r1','a-gap','a-stand'].forEach(id=>$(id).addEventListener('input',arcSummary));
+function buildArcs(){
+  const rows=parseRows();if(!rows.length)return;
+  const shape=$('a-shape').value,r1=+$('a-r1').value||7,gap=+$('a-gap').value||4.5,sp=+$('a-sp').value||2.5,stand=$('a-stand').value,num=$('a-num').value,maxA=rad(+$('a-max').value||170);
+  const cx=+$('a-cx').value||0,cy=-(+$('a-cy').value||0);const g=S.ng++;const ids=[];
+  const put=(t,x,y,r,extra={})=>{const it=newItem(t,x,y,{r:normA(r2(r)),g,...extra});ids.push(it.id)};
+  rows.forEach((n,ri)=>{
+    const rr=r1+ri*gap,letter=String.fromCharCode(65+ri);
+    const lab=i=>num==='num'?String(i+1):num==='rowl'?letter+(i+1):undefined;
+    if(shape==='arc'){
+      const step=n>1?Math.min(sp/rr,maxA/(n-1)):0;const a0=-(n-1)*step/2;
+      for(let i=0;i<n;i++){const a=a0+i*step;const x=cx+rr*Math.sin(a),y=cy-rr*Math.cos(a);const L=lab(i);put('chair',x,y,deg(a),L?{l:L}:{});
+        if(stand==='each'){const rs=rr-1.6;put('stand',cx+rs*Math.sin(a),cy-rs*Math.cos(a),deg(a))}}
+      if(stand==='share')for(let i=0;i<n;i+=2){const a=i+1<n?a0+(i+.5)*step:a0+i*step;const rs=rr-1.6;put('stand',cx+rs*Math.sin(a),cy-rs*Math.cos(a),deg(a))}
+    }else{
+      const y=cy-rr,x0=cx-(n-1)*sp/2;
+      for(let i=0;i<n;i++){const L=lab(i);put('chair',x0+i*sp,y,0,L?{l:L}:{});if(stand==='each')put('stand',x0+i*sp,y+1.6,0)}
+      if(stand==='share')for(let i=0;i<n;i+=2){const x=i+1<n?x0+(i+.5)*sp:x0+i*sp;put('stand',x,y+1.6,0)}
+    }
+  });
+  if($('a-pod').checked){put('podium',cx,cy,0);put('cstand',cx,cy-2.1,0)}
+  sel=new Set(ids);commit();renderItems();renderProps();renderPull();bootstrap.Modal.getOrCreateInstance($('m-arcs')).hide();hint('Added as a group. Drag to move it, double-click for one chair.')
+}
+function risSummary(){const n=+$('r-n').value||0,st=+$('r-steps').value,R0=+$('r-rad').value||16;let t=`${n} sections, about ${n*(st===3?12:16)} singers (four per step on each section).`;
+  if($('r-shape').value==='arc'&&n){const a=deg(2*Math.asin(Math.min(1,3/R0)))*n;t+=` The arc spans about ${Math.round(a)}°.`+(a>200?' That is very tight, so try a larger distance.':'')}$('r-sum').textContent=t}
+['r-n','r-steps','r-rad','r-shape'].forEach(id=>$(id).addEventListener('input',risSummary));
+function buildRisers(){
+  const n=Math.max(1,Math.min(16,+$('r-n').value||5)),st=+$('r-steps').value,R0=+$('r-rad').value||16,cx=+$('r-cx').value||0,cy=-(+$('r-cy').value||0);
+  const t=st===4?'riser4':'riser3',dep=st*1.5,g=S.ng++,ids=[];
+  if($('r-shape').value==='arc'){const a=2*Math.asin(Math.min(1,3/R0));const dc=R0*Math.cos(a/2)+dep/2;
+    for(let i=0;i<n;i++){const ph=(i-(n-1)/2)*a;const it=newItem(t,cx+dc*Math.sin(ph),cy-dc*Math.cos(ph),{r:normA(r2(deg(ph))),g});ids.push(it.id)}}
+  else{for(let i=0;i<n;i++){const it=newItem(t,cx+(i-(n-1)/2)*6,cy-R0-dep/2,{g});ids.push(it.id)}}
+  sel=new Set(ids);commit();renderItems();renderProps();renderPull();bootstrap.Modal.getOrCreateInstance($('m-ris')).hide();hint('Risers added as a group.')
+}
+$('a-go').addEventListener('click',buildArcs);$('r-go').addEventListener('click',buildRisers);
+
+/* ---------- files and saved setups ---------- */
+function lib(){try{return JSON.parse(localStorage.getItem('stp-lib')||'{}')}catch(e){return{}}}
+function setLib(l){try{localStorage.setItem('stp-lib',JSON.stringify(l));return true}catch(e){alert('This browser could not save. Try downloading a setup file instead.');return false}}
+function showTitle(){const t=S.title||curName||'Untitled setup';$('title-show').textContent=t;$('title-show-lg').textContent=t;document.title=(S.title||curName?t+' · ':'')+'HHS Stage Planner'}
+function save(as){let name=curName;if(as||!name){name=prompt('Name this setup',S.title||curName||'');if(!name)return;name=name.trim();if(!name)return}
+  const l=lib();if(as&&l[name]&&!confirm(`Replace the saved setup “${name}”?`))return;l[name]={S,at:Date.now()};if(setLib(l)){curName=name;persist();showTitle();hint(`Saved as “${name}”.`)}}
+function loadState(st,name){S={...blank(),...st};curName=name||null;sel.clear();hist=[];hi=-1;commit();showTitle();renderPull();renderProps();fit()}
+function openList(){const l=lib(),names=Object.keys(l).sort((a,b)=>l[b].at-l[a].at);
+  $('open-list').innerHTML=names.length?names.map(n=>`<div class="list-group-item d-flex align-items-center gap-2"><button class="btn btn-link p-0 text-start flex-grow-1 fw-bold" data-open="${esc(n)}">${esc(n)}<br><small class="text-body-secondary fw-normal">${new Date(l[n].at).toLocaleString()} · ${l[n].S.items.length} items</small></button><button class="btn btn-sm btn-outline-danger" data-delsave="${esc(n)}" aria-label="Delete ${esc(n)}"><i class="fa-duotone fa-light fa-trash-can" aria-hidden="true"></i><span class="visually-hidden">Delete</span>✕</button></div>`).join(''):'<p class="muted-note mb-0">No saved setups yet. Use File › Save.</p>';
+  $('open-list').querySelectorAll('[data-open]').forEach(b=>b.addEventListener('click',()=>{loadState(lib()[b.dataset.open].S,b.dataset.open);bootstrap.Modal.getOrCreateInstance($('m-open')).hide()}));
+  $('open-list').querySelectorAll('[data-delsave]').forEach(b=>b.addEventListener('click',()=>{if(!confirm(`Delete “${b.dataset.delsave}”?`))return;const l=lib();delete l[b.dataset.delsave];setLib(l);if(curName===b.dataset.delsave){curName=null;showTitle()}openList()}));
+  bootstrap.Modal.getOrCreateInstance($('m-open')).show()}
+function exportFile(){const name=(S.title||curName||'stage-setup').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')||'stage-setup';
+  const blob=new Blob([JSON.stringify({app:'hhs-stage-planner',...S},null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name+'.stage.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+$('file-in').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const d=JSON.parse(await f.text());if(!Array.isArray(d.items))throw 0;d.items=d.items.filter(i=>CAT[i.t]);delete d.app;loadState(d,null);hint('Setup opened.')}catch(err){alert('That file is not a Stage Planner setup.')}});
+
+/* ---------- details ---------- */
+function syncDetails(){$('d-title').value=S.title||'';$('d-date').value=S.date||'';$('d-notes').value=S.notes||''}
+$('m-det').addEventListener('hidden.bs.modal',()=>{const t=$('d-title').value.trim(),d=$('d-date').value,n=$('d-notes').value;if(t!==S.title||d!==S.date||n!==S.notes){S.title=t;S.date=d;S.notes=n;commit();showTitle()}});
+
+/* ---------- print ---------- */
+let printView=null;
+function beforePrint(){
+  $('ph-title').textContent=S.title||curName||'Stage setup';
+  const dt=S.date?new Date(S.date+'T12:00').toLocaleDateString(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'}):'';
+  $('ph-sub').textContent=dt;$('print-notes').textContent=S.notes||'';
+  printView={...view};const had=sel.size;sel.clear();if(had)renderItems();
+  let b={x1:-73.5,x2:47.5,y1:-43.5,y2:UI.showHouse?20:8.5};for(const it of S.items){b.x1=Math.min(b.x1,it.x-3);b.x2=Math.max(b.x2,it.x+3);b.y1=Math.min(b.y1,it.y-3);b.y2=Math.max(b.y2,it.y+3)}
+  svg.setAttribute('viewBox',`${b.x1} ${b.y1} ${b.x2-b.x1} ${b.y2-b.y1}`);
+}
+function afterPrint(){if(printView){view=printView;printView=null}applyView()}
+addEventListener('beforeprint',beforePrint);addEventListener('afterprint',afterPrint);
+
+/* ---------- menu wiring ---------- */
+const modal=id=>bootstrap.Modal.getOrCreateInstance($(id));
+const ACT={
+  new:()=>{if(S.items.length&&!confirm('Start a new, empty setup? Save first if you want to keep this one.'))return;loadState(blank(),null)},
+  open:openList,save:()=>save(false),saveas:()=>save(true),details:()=>{syncDetails();modal('m-det').show()},
+  export:exportFile,import:()=>$('file-in').click(),print:()=>print(),
+  undo,redo,dup:()=>cloneSel(2,2),del,rotl:()=>rotSel(-15),rotr:()=>rotSel(15),group,ungroup,
+  all:()=>{sel=new Set(S.items.map(i=>i.id));renderItems();renderProps()},
+  selgroup:()=>{const it=selItems()[0];if(it)selectIds(groupOf(it),false);renderItems();renderProps()},
+  clear:()=>{if(!S.items.length||!confirm('Remove everything from the stage?'))return;S.items=[];sel.clear();commit();renderItems();renderProps();renderPull()},
+  arcs:()=>{arcSummary();modal('m-arcs').show()},risers:()=>{risSummary();modal('m-ris').show()},
+  fit,zin:()=>{const r=svg.getBoundingClientRect();zoomAt(r.width/2,r.height/2,1.3)},zout:()=>{const r=svg.getBoundingClientRect();zoomAt(r.width/2,r.height/2,1/1.3)},
+  theme:()=>{const r=document.documentElement;const cur=r.getAttribute('data-bs-theme');r.dataset.theme=cur==='dark'?'light':'dark';try{localStorage.setItem('stp-theme',r.dataset.theme)}catch(e){}},
+  help:()=>modal('m-help').show(),
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&ACT[b.dataset.act]){e.preventDefault();ACT[b.dataset.act]()}
+  const t=e.target.closest('[data-tog]');if(t){e.preventDefault();const k=t.dataset.tog;UI[k]=!UI[k];saveUI();syncToggles();if(k==='showHouse'||k==='showGrid')renderStage(),renderGrid();renderItems();if(k==='snap')hint(UI.snap?'Snap to grid on.':'Snap to grid off.')}});
+function syncToggles(){document.querySelectorAll('[data-tog]').forEach(b=>{const on=!!UI[b.dataset.tog];if(b.classList.contains('tbtn'))b.setAttribute('aria-pressed',on);else b.setAttribute('aria-checked',on)})}
+$('gridsize').value=String(UI.grid);$('gridsize').addEventListener('change',e=>{UI.grid=+e.target.value;saveUI();renderGrid()});
+
+/* ---------- keyboard ---------- */
+document.addEventListener('keydown',e=>{
+  const tag=(e.target.tagName||'').toLowerCase();if(tag==='input'||tag==='textarea'||tag==='select'||document.querySelector('.modal.show'))return;
+  const k=e.key,mod=e.ctrlKey||e.metaKey;
+  if(k===' '){space=true;e.preventDefault();return}
+  if(mod&&k.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo();return}
+  if(mod&&k.toLowerCase()==='y'){e.preventDefault();redo();return}
+  if(mod&&k.toLowerCase()==='s'){e.preventDefault();save(false);return}
+  if(mod&&k.toLowerCase()==='d'){e.preventDefault();cloneSel(2,2);return}
+  if(mod&&k.toLowerCase()==='a'){e.preventDefault();ACT.all();return}
+  if(mod&&k.toLowerCase()==='g'){e.preventDefault();e.shiftKey?ungroup():group();return}
+  if(mod&&k.toLowerCase()==='c'){if(sel.size){clip=JSON.stringify(selItems());hint(`Copied ${sel.size}.`)}return}
+  if(mod&&k.toLowerCase()==='v'){if(clip){const its=JSON.parse(clip);const gm=new Map();const ids=[];for(const it of its){const n={...it,id:S.nid++,x:r2(it.x+2),y:r2(it.y+2)};if(it.g){if(!gm.has(it.g))gm.set(it.g,S.ng++);n.g=gm.get(it.g)}S.items.push(n);ids.push(n.id)}clip=JSON.stringify(its.map(i=>({...i,x:i.x+2,y:i.y+2})));sel=new Set(ids);commit();renderItems();renderProps();renderPull()}e.preventDefault();return}
+  if(mod)return;
+  if(k==='Delete'||k==='Backspace'){e.preventDefault();del();return}
+  if(k==='Escape'){sel.clear();renderItems();renderProps();return}
+  if(k==='r'||k==='R'){rotSel(e.shiftKey?-15:15);return}
+  if(k==='f'||k==='F'){fit();return}
+  const st=e.shiftKey?1:(UI.snap?UI.grid:.25);
+  const mv={ArrowLeft:[-st,0],ArrowRight:[st,0],ArrowUp:[0,-st],ArrowDown:[0,st]}[k];if(mv&&sel.size){e.preventDefault();nudge(...mv)}
+});
+document.addEventListener('keyup',e=>{if(e.key===' ')space=false});
+
+/* ---------- start ---------- */
+buildPalette();syncToggles();
+try{const c=JSON.parse(localStorage.getItem('stp-current')||'null');if(c&&c.S&&Array.isArray(c.S.items)){S={...blank(),...c.S};S.items=S.items.filter(i=>CAT[i.t]);curName=c.curName||null}}catch(e){}
+hist=[];hi=-1;commit();showTitle();renderPull();renderProps();
+let lastW=0;new ResizeObserver(()=>{if(printView)return;const w=$('canvas-wrap').clientWidth;if(lastW&&Math.abs(w-lastW)/lastW>.3)fit();else applyView();lastW=w}).observe($('canvas-wrap'));
+requestAnimationFrame(fit);
+/* Font Awesome loads from a kit; only add icon spacing once icons actually draw */
+(()=>{const faOn=()=>{if(document.querySelector('svg.svg-inline--fa')||[...document.querySelectorAll('i.ico')].some(i=>i.getBoundingClientRect().width>0))document.documentElement.classList.add('fa-on')};faOn();setTimeout(faOn,800);setTimeout(faOn,2500)})();
+</script>
+</body>
+</html>
