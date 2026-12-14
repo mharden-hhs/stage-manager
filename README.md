@@ -7,7 +7,7 @@ Open it at https://mharden-hhs.github.io/stage-manager/
 The whole app is `index.html`. To update it, replace that file and push.
 
 ## What it does
-- Stage 156 traced from the HMFH first floor plan: about 115 ft wall to wall, 42 ft deep, 64 ft proscenium opening, 7 ft apron. Check tight spots with a tape measure.
+- Stage 156 traced from the HMFH first floor plan: about 71 ft wall to wall, 26 ft deep, 39½ ft proscenium opening, 4½ ft apron. The scale comes from the gym's volleyball court and the auditorium seats, because the printed scale bar on the plan is off by about 1.6×. Check tight spots with a tape measure.
 - Equipment at real size: Wenger Student Chairs (18½″ frame, 20″ × 22⅝″), stands, stools, podium, Wenger Signature choral risers (3 and 4 step, tapered to the published spec), platforms, tables, marimba, xylophone, vibes, bells, chimes, timpani (20 to 32 inch), bass drum, snare, toms, drum set, cymbals, gong, congas, trap table, grand and upright piano, keyboard, harp, string bass, amps, marked areas and text notes.
 - Builders for band or orchestra rows (arcs or straight, with stands and seat labels) and choral riser semicircles that match Wenger's published Signature layouts.
 - Move, rotate, group, duplicate, undo, snap to grid, copy and paste.

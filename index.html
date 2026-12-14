@@ -119,7 +119,7 @@ h1,h2,h3{font-family:var(--lato);font-weight:700;margin:0}
 .st-lbl2{fill:var(--soft);font-weight:400}
 .g-min{stroke:var(--gridc);stroke-width:1px;vector-effect:non-scaling-stroke}
 .g-maj{stroke:var(--gridm);stroke-width:1px;vector-effect:non-scaling-stroke}
-.g-num{fill:var(--soft);font-size:.9px;opacity:.8}
+.g-num{fill:var(--soft);font-size:.7px;opacity:.8}
 .it{cursor:move}
 .it .b{fill:var(--cf,var(--itfill));stroke:var(--itline);stroke-width:1.2px;vector-effect:non-scaling-stroke}
 .it .b2{fill:color-mix(in srgb,var(--cf,var(--itfill)) 80%,var(--itline));stroke:var(--itline);stroke-width:1px;vector-effect:non-scaling-stroke}
@@ -290,13 +290,13 @@ h1,h2,h3{font-family:var(--lato);font-weight:700;margin:0}
   <div class="modal-body"><form id="f-arcs" class="row g-3">
     <div class="col-sm-6"><label class="form-label" for="a-shape">Row shape</label><select class="form-select" id="a-shape"><option value="arc">Curved arcs around the conductor</option><option value="straight">Straight rows</option></select></div>
     <div class="col-sm-6"><label class="form-label" for="a-rows">Chairs in each row, front to back</label><input class="form-control" id="a-rows" value="8, 12, 16, 20"><div class="form-text">Separate rows with commas.</div></div>
-    <div class="col-sm-4"><label class="form-label" for="a-r1">Conductor to front row (ft)</label><input class="form-control" type="number" id="a-r1" value="7" min="3" max="30" step="0.5"></div>
+    <div class="col-sm-4"><label class="form-label" for="a-r1">Conductor to front row (ft)</label><input class="form-control" type="number" id="a-r1" value="6.5" min="3" max="30" step="0.5"></div>
     <div class="col-sm-4"><label class="form-label" for="a-gap">Row to row (ft)</label><input class="form-control" type="number" id="a-gap" value="4.5" min="2.5" max="10" step="0.5"><div class="form-text">4½ ft fits a chair and stand.</div></div>
     <div class="col-sm-4"><label class="form-label" for="a-sp">Chair to chair (ft)</label><input class="form-control" type="number" id="a-sp" value="2.5" min="1.5" max="6" step="0.25"><div class="form-text">Center to center.</div></div>
     <div class="col-sm-4"><label class="form-label" for="a-stand">Music stands</label><select class="form-select" id="a-stand"><option value="each">One per chair</option><option value="share">One for every two chairs</option><option value="none">None</option></select></div>
     <div class="col-sm-4"><label class="form-label" for="a-num">Seat labels</label><select class="form-select" id="a-num"><option value="none">None</option><option value="num">Numbers (1, 2, 3 per row)</option><option value="rowl">Row letter and number (A1, A2)</option></select></div>
     <div class="col-sm-4"><label class="form-label" for="a-max">Widest arc (degrees)</label><input class="form-control" type="number" id="a-max" value="170" min="60" max="200" step="5"><div class="form-text">Long rows get squeezed to fit.</div></div>
-    <div class="col-sm-4"><label class="form-label" for="a-cy">Conductor position (ft upstage of curtain line)</label><input class="form-control" type="number" id="a-cy" value="3" min="-7" max="35" step="0.5"></div>
+    <div class="col-sm-4"><label class="form-label" for="a-cy">Conductor position (ft upstage of curtain line)</label><input class="form-control" type="number" id="a-cy" value="1" min="-7" max="35" step="0.5"></div>
     <div class="col-sm-4"><label class="form-label" for="a-cx">Off center (ft, + is stage left)</label><input class="form-control" type="number" id="a-cx" value="0" step="0.5"></div>
     <div class="col-sm-4 d-flex align-items-end"><div class="form-check"><input class="form-check-input" type="checkbox" id="a-pod" checked><label class="form-check-label" for="a-pod">Add podium and conductor stand</label></div></div>
     <div class="col-12"><div class="muted-note" id="a-sum"></div></div>
@@ -374,13 +374,19 @@ const normA=a=>{a=((a%360)+360)%360;return a>180?a-360:a};
 /* ---------- the venue: Hanover High Stage 156, traced from the HMFH first floor plan ----------
    Units are feet. x = 0 is the center of the proscenium opening (negative = stage right, the audience's left).
    y = 0 is the main curtain (proscenium) line; negative y is upstage, positive y is toward the audience. */
+/* Traced in plan units, then scaled to feet. The plan's printed scale bar is not true to the drawing:
+   the gym's volleyball court (59 ft), the 20 in auditorium seats and the 3 ft doors all agree on a scale
+   1.63 times smaller than the bar, so K converts the bar-based tracing to real feet. */
+const K=8.78/14.3;
+const sc=a=>a.map(([x,y])=>[r2(x*K),r2(y*K)]);
 const V={
-  wall:[[-32.1,0],[-40.7,0],[-40.7,-3.4],[-54.9,-3.4],[-54.9,0],[-68.6,0],[-68.6,-42],[-62.9,-42],[-62.9,-38.4],[-35,-38.4],[-35,-42],[46.5,-42],[46.5,-3.4],[40.8,-3.4],[40.8,0],[32.2,0]],
-  pros:[-32.1,32.2], apron:7.4,
-  door:{x1:-47,x2:-38.6,y:-38.4},
-  bounds:{x1:-70,x2:48,y1:-44,y2:24}
+  wall:sc([[-32.1,0],[-40.7,0],[-40.7,-3.4],[-54.9,-3.4],[-54.9,0],[-68.6,0],[-68.6,-42],[-62.9,-42],[-62.9,-38.4],[-35,-38.4],[-35,-42],[46.5,-42],[46.5,-3.4],[40.8,-3.4],[40.8,0],[32.2,0]]),
+  pros:[r2(-32.1*K),r2(32.2*K)], apron:r2(7.4*K),
+  door:{x1:r2(-47*K),x2:r2(-38.6*K),y:r2(-38.4*K)},
+  wx1:r2(-68.6*K),wx2:r2(46.5*K),back:r2(-42*K),
+  bounds:{x1:-46,x2:31,y1:-28,y2:16}
 };
-V.floor=V.wall.concat([[32.2,V.apron],[-32.1,V.apron]]);
+V.floor=V.wall.concat([[V.pros[1],V.apron],[V.pros[0],V.apron]]);
 
 /* ---------- equipment catalog: sizes in feet, drawn centered, front (+y) faces the audience at rotation 0 ---------- */
 const R=(x,y,w,h,c,rx=0)=>`<rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}" rx="${rx}" class="${c}"/>`;
@@ -471,7 +477,7 @@ function updUndo(){document.querySelectorAll('[data-act=undo]').forEach(b=>b.dis
 const svg=$('cv'),Ls=$('L-stage'),Lg=$('L-grid'),Li=$('L-items'),Lo=$('L-over');
 function applyView(){const r=svg.getBoundingClientRect();if(!r.width)return;svg.setAttribute('viewBox',`${view.x} ${view.y} ${r.width/view.s} ${r.height/view.s}`);status()}
 function toW(e){const r=svg.getBoundingClientRect();return{x:view.x+(e.clientX-r.left)/view.s,y:view.y+(e.clientY-r.top)/view.s}}
-function fit(){const r=svg.getBoundingClientRect();if(!r.width)return;const b={x1:-74,x2:48,y1:-44,y2:UI.showHouse?22:10};
+function fit(){const r=svg.getBoundingClientRect();if(!r.width)return;const b={x1:-47.5,x2:30,y1:-27.5,y2:UI.showHouse?14.5:5.5};
   for(const it of S.items){b.x1=Math.min(b.x1,it.x-4);b.x2=Math.max(b.x2,it.x+4);b.y1=Math.min(b.y1,it.y-4);b.y2=Math.max(b.y2,it.y+4)}
   const bw=b.x2-b.x1,bh=b.y2-b.y1;view.s=Math.min(r.width/bw,r.height/bh)*.97;
   view.x=(b.x1+b.x2)/2-r.width/view.s/2;view.y=(b.y1+b.y2)/2-r.height/view.s/2;renderAll()}
@@ -487,31 +493,32 @@ let hintT;function hint(t){const h=$('hint');h.textContent=t;h.classList.add('sh
 /* ---------- static drawing ---------- */
 const pts=a=>a.map(p=>p.join(',')).join(' ');
 function renderStage(){
-  const [p1,p2]=V.pros,ay=V.apron;let s='';
+  const [p1,p2]=V.pros,ay=V.apron,X1=V.wx1,X2=V.wx2,B=V.back;let s='';
   s+=`<polygon class="st-floor" points="${pts(V.floor)}"/>`;
-  s+=`<rect class="st-apron" x="${p1}" y="0" width="${p2-p1}" height="${ay}"/>`;
-  s+=`<rect class="st-wing" x="-68.6" y="-42" width="${p1+68.6}" height="42"/><rect class="st-wing" x="${p2}" y="-42" width="${46.5-p2}" height="42"/>`;
+  s+=`<rect class="st-apron" x="${p1}" y="0" width="${r2(p2-p1)}" height="${ay}"/>`;
+  s+=`<rect class="st-wing" x="${X1}" y="${B}" width="${r2(p1-X1)}" height="${-B}"/><rect class="st-wing" x="${p2}" y="${B}" width="${r2(X2-p2)}" height="${-B}"/>`;
   if(UI.showHouse){
     /* house floor in front of the stage, then the first rows of audience seats (arcs centered far upstage) */
-    const hc=-92;const arc=(r,xe)=>{const ye=hc+Math.sqrt(r*r-xe*xe);return `M${-xe} ${r2(ye)}A${r} ${r} 0 0 0 ${xe} ${r2(ye)}`};
-    s+=`<path class="st-house" d="M${p1} ${ay}L-35 12.3${arc(110,35).replace(/^M[^A]+/,'')}L${p2} ${ay}"/>`;
+    const hc=-92*K;const arc=(r,xe)=>{r*=K;xe*=K;const ye=hc+Math.sqrt(r*r-xe*xe);return `M${r2(-xe)} ${r2(ye)}A${r2(r)} ${r2(r)} 0 0 0 ${r2(xe)} ${r2(ye)}`};
+    s+=`<path class="st-house" d="M${p1} ${ay}L${r2(-35*K)} ${r2(12.3*K)}${arc(110,35).replace(/^M[^A]+/,'')}L${p2} ${ay}"/>`;
     for(const r of [113,116.2,119.4,122.6])s+=`<path class="st-seat" d="${arc(r,r<117?31:40)}"/>`;
-    s+=`<text class="st-lbl2" x="0" y="15.3" font-size="1.1" text-anchor="middle">House floor</text>`;
-    s+=`<text class="st-lbl" x="0" y="33.5" font-size="1.8" text-anchor="middle">AUDIENCE</text>`;
+    s+=`<text class="st-lbl2" x="0" y="${r2(15.3*K)}" font-size=".9" text-anchor="middle">House floor</text>`;
+    s+=`<text class="st-lbl" x="0" y="${r2(31*K)}" font-size="1.5" text-anchor="middle">AUDIENCE</text>`;
   }
   s+=`<path class="st-dash" d="M${p1} 0H${p2}"/><path class="st-thin" d="M${p1} ${ay}H${p2}M${p1} 0V${ay}M${p2} 0V${ay}"/>`;
   /* walls, with the upstage doors left open */
-  const w=V.wall,d=V.door;let path='M'+w.slice(0,9).map(p=>p.join(' ')).join('L');
+  const w=V.wall,d=V.door,sw=r2(4.2*K);let path='M'+w.slice(0,9).map(p=>p.join(' ')).join('L');
   path+=`L${d.x1} ${d.y}M${d.x2} ${d.y}L`+w.slice(9).map(p=>p.join(' ')).join('L');
   s+=`<path class="st-wall" d="${path}"/>`;
-  s+=`<path class="st-thin" d="M${d.x1} ${d.y}A4.2 4.2 0 0 1 ${d.x1+4.2} ${d.y+4.2}M${d.x2} ${d.y}A4.2 4.2 0 0 0 ${d.x2-4.2} ${d.y+4.2}" opacity=".5"/>`;
-  s+=`<text class="st-lbl2" x="${(d.x1+d.x2)/2}" y="${d.y+5.6}" font-size=".9" text-anchor="middle">Doors to corridor</text>`;
-  s+=`<rect class="st-pil" x="${p1-1.4}" y="-.8" width="1.4" height="1.6"/><rect class="st-pil" x="${p2}" y="-.8" width="1.4" height="1.6"/>`;
-  s+=`<text class="st-lbl" x="-51" y="-21" font-size="1.6" text-anchor="middle">STAGE RIGHT</text><text class="st-lbl2" x="-51" y="-18.8" font-size=".95" text-anchor="middle">wing</text>`;
-  s+=`<text class="st-lbl" x="39.4" y="-21" font-size="1.3" text-anchor="middle">STAGE LEFT</text><text class="st-lbl2" x="39.4" y="-19.1" font-size=".95" text-anchor="middle">wing</text>`;
-  s+=`<text class="st-lbl" x="0" y="-39.6" font-size="1.4" text-anchor="middle">UPSTAGE</text>`;
-  s+=`<text class="st-lbl2" x="${p2-1}" y="-.7" font-size=".85" text-anchor="end">main curtain line</text>`;
-  s+=`<text class="st-lbl2" x="${p2-1}" y="${ay-.6}" font-size=".85" text-anchor="end">apron edge</text>`;
+  s+=`<path class="st-thin" d="M${d.x1} ${d.y}A${sw} ${sw} 0 0 1 ${r2(d.x1+sw)} ${r2(d.y+sw)}M${d.x2} ${d.y}A${sw} ${sw} 0 0 0 ${r2(d.x2-sw)} ${r2(d.y+sw)}" opacity=".5"/>`;
+  s+=`<text class="st-lbl2" x="${r2((d.x1+d.x2)/2)}" y="${r2(d.y+sw+1.1)}" font-size=".75" text-anchor="middle">Doors to corridor</text>`;
+  s+=`<rect class="st-pil" x="${r2(p1-1)}" y="-.6" width="1" height="1.2"/><rect class="st-pil" x="${p2}" y="-.6" width="1" height="1.2"/>`;
+  const lx=r2((X1+p1)/2),rx=r2((X2+p2)/2),my=r2(B/2);
+  s+=`<text class="st-lbl" x="${lx}" y="${my}" font-size="1.3" text-anchor="middle">STAGE RIGHT</text><text class="st-lbl2" x="${lx}" y="${r2(my+1.6)}" font-size=".8" text-anchor="middle">wing</text>`;
+  s+=`<text class="st-lbl" x="${rx}" y="${my}" font-size=".9" text-anchor="middle">STAGE LEFT</text><text class="st-lbl2" x="${rx}" y="${r2(my+1.3)}" font-size=".75" text-anchor="middle">wing</text>`;
+  s+=`<text class="st-lbl" x="0" y="${r2(B+1.6)}" font-size="1.1" text-anchor="middle">UPSTAGE</text>`;
+  s+=`<text class="st-lbl2" x="${r2(p2-.8)}" y="-.5" font-size=".7" text-anchor="end">main curtain line</text>`;
+  s+=`<text class="st-lbl2" x="${r2(p2-.8)}" y="${r2(ay-.45)}" font-size=".7" text-anchor="end">apron edge</text>`;
   Ls.innerHTML=s;
 }
 function renderGrid(){
@@ -519,10 +526,10 @@ function renderGrid(){
   const b=V.bounds,g=UI.grid,minor=view.s*g>=7?g:(view.s>=6?1:5);let dm='',dM='',t='';
   for(let x=Math.ceil(b.x1/minor)*minor;x<=b.x2;x+=minor){x=r2(x);(Math.abs(x%5)<1e-6?(dM+=`M${x} ${b.y1}V${b.y2}`):(dm+=`M${x} ${b.y1}V${b.y2}`))}
   for(let y=Math.ceil(b.y1/minor)*minor;y<=b.y2;y+=minor){y=r2(y);(Math.abs(y%5)<1e-6?(dM+=`M${b.x1} ${y}H${b.x2}`):(dm+=`M${b.x1} ${y}H${b.x2}`))}
-  for(let x=-60;x<=40;x+=10)if(x)t+=`<text class="g-num" x="${x}" y="-42.7" text-anchor="middle">${Math.abs(x)}′ ${x<0?'SR':'SL'}</text>`;
-  t+=`<text class="g-num" x="0" y="-42.7" text-anchor="middle">center</text>`;
-  for(let y=-40;y<=20;y+=10)if(y)t+=`<text class="g-num" x="-69.3" y="${y+.3}" text-anchor="end">${Math.abs(y)}′ ${y<0?'US':'DS'}</text>`;
-  Lg.innerHTML=`<path class="g-min" d="${dm}"/><path class="g-maj" d="${dM}"/>`+t+`<path class="st-dash" d="M0 -42V${V.apron}" opacity=".35"/>`;
+  for(let x=-40;x<=25;x+=10)if(x)t+=`<text class="g-num" x="${x}" y="${r2(V.back-.6)}" text-anchor="middle">${Math.abs(x)}′ ${x<0?'SR':'SL'}</text>`;
+  t+=`<text class="g-num" x="0" y="${r2(V.back-.6)}" text-anchor="middle">center</text>`;
+  for(let y=-25;y<=15;y+=5)if(y)t+=`<text class="g-num" x="${r2(V.wx1-.6)}" y="${y+.3}" text-anchor="end">${Math.abs(y)}′ ${y<0?'US':'DS'}</text>`;
+  Lg.innerHTML=`<path class="g-min" d="${dm}"/><path class="g-maj" d="${dM}"/>`+t+`<path class="st-dash" d="M0 ${V.back}V${V.apron}" opacity=".35"/>`;
 }
 
 /* ---------- items ---------- */
@@ -559,7 +566,7 @@ function addAt(key,x,y,exact){
   sel=new Set(ids);commit();renderItems();renderProps();renderPull();
 }
 function viewCenter(){const r=svg.getBoundingClientRect();let x=view.x+r.width/view.s/2,y=view.y+r.height/view.s/2;
-  x=Math.max(-66,Math.min(44,x));y=Math.max(-40,Math.min(6,y));return{x,y}}
+  x=Math.max(-40,Math.min(27,x));y=Math.max(-24,Math.min(3,y));return{x,y}}
 
 /* ---------- palette ---------- */
 function preview(key){
@@ -782,7 +789,7 @@ function beforePrint(){
   const dt=S.date?new Date(S.date+'T12:00').toLocaleDateString(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'}):'';
   $('ph-sub').textContent=dt;$('print-notes').textContent=S.notes||'';
   printView={...view};const had=sel.size;sel.clear();if(had)renderItems();
-  let b={x1:-73.5,x2:47.5,y1:-43.5,y2:UI.showHouse?20:8.5};for(const it of S.items){b.x1=Math.min(b.x1,it.x-3);b.x2=Math.max(b.x2,it.x+3);b.y1=Math.min(b.y1,it.y-3);b.y2=Math.max(b.y2,it.y+3)}
+  let b={x1:-47.3,x2:29.6,y1:-27.3,y2:UI.showHouse?13:5};for(const it of S.items){b.x1=Math.min(b.x1,it.x-3);b.x2=Math.max(b.x2,it.x+3);b.y1=Math.min(b.y1,it.y-3);b.y2=Math.max(b.y2,it.y+3)}
   svg.setAttribute('viewBox',`${b.x1} ${b.y1} ${b.x2-b.x1} ${b.y2-b.y1}`);
 }
 function afterPrint(){if(printView){view=printView;printView=null}applyView()}
