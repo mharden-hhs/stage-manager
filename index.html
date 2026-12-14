@@ -404,7 +404,8 @@ function riser(n){const h=1.5*n,y0=h/2;let s='';
   return s+P(d,'ln')+R(-bw,-y0-.12,bw*2,.18,'k',.04);} /* back rail */
 const TIMP=[32,29,26,23,20];
 const CAT={
-  chair:{n:'Chair',g:'Seating',w:1.5,h:1.5,fs:.55,draw:()=>R(-.7,-.6,1.4,1.3,'b',.25)+R(-.75,-.75,1.5,.34,'k',.12)},
+  /* Wenger Student Chair, 18½″ frame: 20″ wide × 22⅝″ deep overall (Wenger tech sheet) */
+  chair:{n:'Wenger Student Chair',g:'Seating',w:1.67,h:1.89,fs:.55,draw:()=>R(-.78,-.62,1.56,1.56,'b',.28)+R(-.835,-.945,1.67,.36,'k',.12)},
   stand:{n:'Music stand',g:'Seating',w:1.7,h:.5,fs:.5,draw:()=>R(-.85,-.17,1.7,.34,'k',.07)+C(0,.05,.09,'b')},
   stool:{n:'Stool',g:'Seating',w:1.3,h:1.3,fs:.5,draw:()=>C(0,0,.62,'b')+C(0,0,.25,'ln')},
   podium:{n:'Podium',g:'Seating',w:3,h:3,fs:.7,tag:'Podium',draw:()=>R(-1.5,-1.5,3,3,'b',.15)+R(-1.3,-1.3,2.6,2.6,'ln',.1)},
@@ -438,7 +439,7 @@ const CAT={
 };
 const KITS={
   timpset:{n:'Timpani set (4)',g:'Percussion',items:[{t:'timp',sz:32,x:3.2,y:-.9},{t:'timp',sz:29,x:1.15,y:.3},{t:'timp',sz:26,x:-1.1,y:.3},{t:'timp',sz:23,x:-3.05,y:-.85},{t:'stool',x:0,y:-2.1}]},
-  section:{n:'Chair + stand',g:'Seating',items:[{t:'chair',x:0,y:-.8},{t:'stand',x:0,y:.8}]},
+  section:{n:'Chair + stand',g:'Seating',items:[{t:'chair',x:0,y:-1},{t:'stand',x:0,y:1}]},
 };
 const GROUPS=['Seating','Risers & staging','Percussion','Keyboards','Other instruments'];
 const COLORS=['','#fde68a','#fecaca','#bfdbfe','#bbf7d0','#e9d5ff','#fed7aa','#fbcfe8','#a5f3fc','#cbd5e1'];
@@ -703,7 +704,8 @@ function pullRows(){
   for(const it of S.items){if(it.t==='text'||it.t==='area')continue;const c=CAT[it.t];
     if(it.t==='timp')add(`Timpani ${it.sz||29}″`);else if(it.t==='platform')add(`Platform ${ftin(it.w)}×${ftin(it.h)}${it.ht?` (${it.ht} high)`:''}`.replace(/ /g,' '));else if(it.t==='table')add(`Table ${ftin(it.w)}×${ftin(it.h)}`);else add(c.n)}
   const order=Object.keys(CAT).map(k=>CAT[k].n);
-  return [...m.entries()].sort((a,b)=>{const ia=order.findIndex(n=>a[0].startsWith(n.split(' ')[0])),ib=order.findIndex(n=>b[0].startsWith(n.split(' ')[0]));return ia-ib||a[0].localeCompare(b[0])});
+  const idx=k=>{const i=order.findIndex(n=>k.startsWith(n));return i>=0?i:order.findIndex(n=>k.startsWith(n.split(' ')[0]))};
+  return [...m.entries()].sort((a,b)=>idx(a[0])-idx(b[0])||a[0].localeCompare(b[0]));
 }
 function renderPull(){const rows=pullRows();
   const html=rows.length?rows.map(([k,n])=>`<tr><td>${esc(k)}</td><td>${n}</td></tr>`).join(''):`<tr><td class="muted-note">Nothing on stage yet.</td></tr>`;
@@ -714,6 +716,7 @@ function arcSummary(){const rows=parseRows();const n=rows.reduce((a,b)=>a+b,0);c
   $('a-sum').textContent=rows.length?`${rows.length} rows · ${n} chairs · ${ns} stands. The back row sits about ${ftin(+$('a-r1').value+(rows.length-1)*+$('a-gap').value)} from the conductor.`:'Enter how many chairs go in each row.'}
 const parseRows=()=>$('a-rows').value.split(/[,\s]+/).map(v=>parseInt(v,10)).filter(v=>v>0&&v<80).slice(0,15);
 ['a-rows','a-r1','a-gap','a-stand'].forEach(id=>$(id).addEventListener('input',arcSummary));
+const STAND_GAP=2; /* chair center to stand: leaves about 1 ft of knee room in front of the seat */
 function buildArcs(){
   const rows=parseRows();if(!rows.length)return;
   const shape=$('a-shape').value,r1=+$('a-r1').value||7,gap=+$('a-gap').value||4.5,sp=+$('a-sp').value||2.5,stand=$('a-stand').value,num=$('a-num').value,maxA=rad(+$('a-max').value||170);
@@ -725,12 +728,12 @@ function buildArcs(){
     if(shape==='arc'){
       const step=n>1?Math.min(sp/rr,maxA/(n-1)):0;const a0=-(n-1)*step/2;
       for(let i=0;i<n;i++){const a=a0+i*step;const x=cx+rr*Math.sin(a),y=cy-rr*Math.cos(a);const L=lab(i);put('chair',x,y,deg(a),L?{l:L}:{});
-        if(stand==='each'){const rs=rr-1.6;put('stand',cx+rs*Math.sin(a),cy-rs*Math.cos(a),deg(a))}}
-      if(stand==='share')for(let i=0;i<n;i+=2){const a=i+1<n?a0+(i+.5)*step:a0+i*step;const rs=rr-1.6;put('stand',cx+rs*Math.sin(a),cy-rs*Math.cos(a),deg(a))}
+        if(stand==='each'){const rs=rr-STAND_GAP;put('stand',cx+rs*Math.sin(a),cy-rs*Math.cos(a),deg(a))}}
+      if(stand==='share')for(let i=0;i<n;i+=2){const a=i+1<n?a0+(i+.5)*step:a0+i*step;const rs=rr-STAND_GAP;put('stand',cx+rs*Math.sin(a),cy-rs*Math.cos(a),deg(a))}
     }else{
       const y=cy-rr,x0=cx-(n-1)*sp/2;
-      for(let i=0;i<n;i++){const L=lab(i);put('chair',x0+i*sp,y,0,L?{l:L}:{});if(stand==='each')put('stand',x0+i*sp,y+1.6,0)}
-      if(stand==='share')for(let i=0;i<n;i+=2){const x=i+1<n?x0+(i+.5)*sp:x0+i*sp;put('stand',x,y+1.6,0)}
+      for(let i=0;i<n;i++){const L=lab(i);put('chair',x0+i*sp,y,0,L?{l:L}:{});if(stand==='each')put('stand',x0+i*sp,y+STAND_GAP,0)}
+      if(stand==='share')for(let i=0;i<n;i+=2){const x=i+1<n?x0+(i+.5)*sp:x0+i*sp;put('stand',x,y+STAND_GAP,0)}
     }
   });
   if($('a-pod').checked){put('podium',cx,cy,0);put('cstand',cx,cy-2.1,0)}
