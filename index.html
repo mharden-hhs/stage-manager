@@ -614,6 +614,12 @@ const CAT={
   rack6u:{n:'Gator 6U rack (StudioLive 16R + CAT Rack)',g:'Sound',w:1.92,h:1.85,fs:.36,tag:'SL16R rack',sz:'23″ × 22″ (GRR-6L)',draw:()=>R(-.96,-.925,1.92,1.85,'b2',.12)+R(-.8,-.78,1.6,1.4,'b',.06)+C(-.7,.8,.1,'k')+C(.7,.8,.1,'k')},
   /* SoundTools CAT Box: 4 balanced channels over one shielded Cat5 line, 6¾″ × 3″ */
   stagebox:{n:'CAT Box (4 ch over Cat5)',g:'Sound',w:.56,h:.25,fs:.26,tag:'CAT',sz:'6¾″ × 3″, 4 channels',draw:()=>R(-.28,-.125,.56,.25,'b2',.03)+C(-.17,.03,.035,'k')+C(-.06,.03,.035,'k')+C(.05,.03,.035,'k')+C(.16,.03,.035,'k')},
+  /* Radial passive DIs, sizes from Radial's spec sheets */
+  prodi:{n:'Radial ProDI',g:'Sound',w:.354,h:.229,fs:.2,tag:'ProDI',sz:'4¼″ × 2¾″, 1 ch',draw:()=>R(-.177,-.115,.354,.229,'b2',.03)+C(-.1,.05,.03,'k')+C(.1,.05,.03,'k')},
+  prod2:{n:'Radial ProD2 (stereo)',g:'Sound',w:.417,h:.275,fs:.2,tag:'ProD2',sz:'5″ × 3.3″, 2 ch',draw:()=>R(-.208,-.138,.417,.275,'b2',.03)+C(-.13,.06,.03,'k')+C(-.04,.06,.03,'k')+C(.04,.06,.03,'k')+C(.13,.06,.03,'k')},
+  /* amp-in-a-box pedals with DI out; generic size until the models are known */
+  bassped:{n:'Bass amp pedal',g:'Sound',w:.42,h:.25,fs:.2,tag:'Bass ped',sz:'about 5″ × 3″',draw:()=>R(-.21,-.125,.42,.25,'b',.04)+C(-.1,-.05,.035,'k')+C(0,-.05,.035,'k')+C(.1,-.05,.035,'k')+R(-.06,.04,.12,.06,'k',.02)},
+  gtrped:{n:'Guitar amp pedal',g:'Sound',w:.42,h:.25,fs:.2,tag:'Gtr ped',sz:'about 5″ × 3″',draw:()=>R(-.21,-.125,.42,.25,'b',.04)+C(-.1,-.05,.035,'k')+C(0,-.05,.035,'k')+C(.1,-.05,.035,'k')+R(-.06,.04,.12,.06,'k',.02)},
   di:{n:'DI box',g:'Sound',w:.5,h:.65,fs:.3,tag:'DI',draw:()=>R(-.25,-.325,.5,.65,'b2',.05)},
   micboom:{n:'Mic on boom stand',g:'Sound',w:1.8,h:1.8,fs:.35,draw:()=>C(0,0,.85,'ln')+C(0,0,.12,'k')+P('M0 0L0 .75','ln')+C(0,.82,.13,'k')},
   micshort:{n:'Short mic stand (kick, amp)',g:'Sound',w:1.2,h:1.2,fs:.3,draw:()=>C(0,0,.55,'ln')+C(0,0,.1,'k')+P('M0 0L0 .45','ln')+C(0,.5,.11,'k')},
