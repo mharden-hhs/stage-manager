@@ -392,7 +392,7 @@ h1,h2,h3{font-family:var(--lato);font-weight:700;margin:0}
     <div class="col-sm-4"><label class="form-label" for="o-lab">Chair labels</label><select class="form-select" id="o-lab"><option value="desk">Section and desk (V1 1, V1 2)</option><option value="sec">Section only (V1, Va)</option><option value="none">None</option></select></div>
     <div class="col-sm-4"><label class="form-label" for="o-span">Width of the string arc (degrees)</label><input class="form-control" type="number" id="o-span" value="160" min="120" max="220" step="5"></div>
     <div class="col-sm-4 d-flex align-items-end"><div class="form-check"><input class="form-check-input" type="checkbox" id="o-col" checked><label class="form-check-label" for="o-col">Color chairs by section</label></div></div>
-    <div class="col-sm-4"><label class="form-label" for="o-cy">Conductor (ft upstage of curtain line)</label><input class="form-control" type="number" id="o-cy" value="-4" min="-7" max="35" step="0.5"><div class="form-text">Negative puts the podium on the apron.</div></div>
+    <div class="col-sm-4"><label class="form-label" for="o-cy">Podium (ft upstage of the apron edge)</label><input class="form-control" type="number" id="o-cy" value="0" min="0" max="35" step="0.5"><div class="form-text" id="o-cy-t">0 puts the front of the podium at the edge of the stage.</div></div>
     <div class="col-sm-4"><label class="form-label" for="o-r1">Podium to front desks (ft)</label><input class="form-control" type="number" id="o-r1" value="5.5" min="4.5" max="12" step="0.5"><div class="form-text">To the front chairs. Fit can bring it to 5 ft.</div></div>
     <div class="col-sm-4"><label class="form-label" for="o-cx">Off center (ft, + is stage left)</label><input class="form-control" type="number" id="o-cx" value="0" step="0.5"></div>
     <div class="col-sm-4 d-flex flex-column justify-content-end"><div class="form-check"><input class="form-check-input" type="checkbox" id="o-fit" checked><label class="form-check-label" for="o-fit">Fit to the room's depth</label></div><div class="form-check"><input class="form-check-input" type="checkbox" id="o-pod" checked><label class="form-check-label" for="o-pod">Add podium and conductor stand</label></div></div>
@@ -917,7 +917,8 @@ function renderPull(){renderChg();const show=UI.pull==='show'&&S.scenes.length>1
 /* ---------- builders ---------- */
 function builderLabels(){const st=curRoom().id==='stage';
   document.querySelector('label[for=a-cy]').textContent=st?'Conductor position (ft upstage of curtain line)':'Conductor (ft out from the front wall)';
-  document.querySelector('label[for=o-cy]').textContent=st?'Conductor (ft upstage of curtain line)':'Conductor (ft out from the front wall)';
+  document.querySelector('label[for=o-cy]').textContent=st?'Podium (ft upstage of the apron edge)':'Conductor (ft out from the front wall)';
+  $('o-cy-t').textContent=st?'0 puts the front of the podium at the edge of the stage.':'';
   document.querySelector('label[for=r-cy]').textContent=st?'Conductor (ft upstage of curtain line)':'Conductor (ft out from the front wall)';
   if(!st){for(const id of ['a-cy','r-cy','o-cy'])if(+$(id).value<3)$(id).value=3}}
 function arcSummary(){const rows=parseRows();const n=rows.reduce((a,b)=>a+b,0);const st=$('a-stand').value;const ns=st==='each'?n:st==='share'?rows.reduce((a,b)=>a+Math.ceil(b/2),0):0;
@@ -928,7 +929,7 @@ const STAND_GAP=2; /* chair center to stand: leaves about 1 ft of knee room in f
 function buildArcs(){
   const rows=parseRows();if(!rows.length)return;
   const shape=$('a-shape').value,r1=+$('a-r1').value||7,gap=+$('a-gap').value||4.5,sp=+$('a-sp').value||2.5,stand=$('a-stand').value,num=$('a-num').value,maxA=rad(+$('a-max').value||170);
-  const cx=+$('a-cx').value||0,cy=-(+$('a-cy').value||0);const g=S.ng++;const ids=[];
+  const cx=+$('a-cx').value||0,cy=curRoom().id==='stage'?Math.min(-(+$('a-cy').value||0),PODIUM_EDGE()):-(+$('a-cy').value||0); /* podium no farther out than the stage edge */const g=S.ng++;const ids=[];
   const put=(t,x,y,r,extra={})=>{const it=newItem(t,x,y,{r:normA(r2(r)),g,...extra});ids.push(it.id)};
   rows.forEach((n,ri)=>{
     const rr=r1+ri*gap,letter=String.fromCharCode(65+ri);
@@ -970,9 +971,12 @@ $('o-tab').tBodies[0].innerHTML=OWEDGE.map(([k,n,d,p])=>`<tr><th scope="row" cla
 const ODIM=(v,t=1)=>v==='vc'?{cs:2.6,dg:.7,rg:4.75*t,sg:2.4}:{cs:1.9,dg:.5,rg:3.75*t,sg:STAND_GAP};
 const OR1=()=>Math.max(4.5,Math.min(12,+$('o-r1').value||6)); /* podium to the front desks (chair centers) */
 const inPoly=(x,y,P)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const [xi,yi]=P[i],[xj,yj]=P[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c};
+/* the podium never goes past the edge of the stage: on stage the field counts back from the apron edge */
+const PODIUM_EDGE=()=>r2(V.apron-1.5);
+const orchCy=()=>curRoom().id==='stage'?PODIUM_EDGE()-Math.max(0,+$('o-cy').value||0):-(+$('o-cy').value||0);
 function orchPlan(o={}){
   const span=rad(o.span||Math.max(120,Math.min(220,+$('o-span').value||180))),r1=o.r1||OR1(),fl=o.flat||0;
-  const cx=+$('o-cx').value||0,cy=o.cy!=null?o.cy:-(+$('o-cy').value||0),cyc=cy+fl;
+  const cx=+$('o-cx').value||0,cy=o.cy!=null?o.cy:orchCy(),cyc=cy+fl;
   const sec=OWEDGE.map(([k])=>{const v=$('o-s-'+k).value,n=v?Math.max(0,Math.min(40,+$('o-n-'+k).value||0)):0;return{k,v,n,d:ODIM(v,o.tight||1)}});
   /* how far each row can swing left and right before a chair would leave the floor (off the apron, past the curtain line in the wings) */
   const R=curRoom(),P=R.id==='stage'?V.floor:R.poly,cache={};
@@ -1049,12 +1053,11 @@ function orchOnFloor(L){const R=curRoom(),P=R.id==='stage'?V.floor:R.poly;if(!P)
 function orchFit(){
   if(!$('o-fit').checked)return{L:orchLayout(),did:[]};
   const R=curRoom(),wall=(R.id==='stage'?V.cyc.y:R.bounds.y1)+.5,span0=Math.max(120,Math.min(220,+$('o-span').value||180));
-  const cyMax=R.id==='stage'?V.apron-2:R.bounds.y2-3; /* podium no closer than 2 ft to the apron edge or 3 ft to the front wall */
-  const cy0=-(+$('o-cy').value||0),r10=OR1();
+  const r10=OR1();
   const opts=[];
   for(const percSide of [0,1])for(const flat of [0,4,8,12])for(const r1 of r10>5?[r10,5]:[r10])for(const span of [span0,...[180,200].filter(v=>v>span0)])
-    for(const tight of [1,.92])for(const cy of cyMax>cy0+.4?[cy0,cyMax]:[cy0]){
-      const cost=percSide+flat/4*1.1+(r1<r10?1.5:0)+(span>span0?(span-span0)/20:0)+(tight<1?3:0)+(cy>cy0?4:0);
+    for(const tight of [1,.92])for(const cy of [undefined]){
+      const cost=percSide+flat/4*1.1+(r1<r10?1.5:0)+(span>span0?(span-span0)/20:0)+(tight<1?3:0);
       opts.push({o:{percSide,flat,r1,span,tight,cy},cost})}
   opts.sort((a,b)=>a.cost-b.cost);
   let best=null;
@@ -1068,7 +1071,6 @@ function orchFit(){
   if(o.r1<r10)did.push(`brought the front desks in to ${ftin(o.r1)} from the podium`);
   if(o.span>span0)did.push(`widened the string arc to ${o.span}°`);
   if(o.tight<1)did.push('tightened the rows a little');
-  if(o.cy>cy0)did.push('moved the podium downstage');
   return{L,did}}
 function orchSummary(){const {L:o,did}=orchFit(),R=curRoom(),st=R.id==='stage',lim=st?V.cyc.y:R.bounds.y1;
   let t=`${o.strings} strings at ${o.desks} desks, ${o.nb} basses, ${o.wn} winds and brass. The setup runs ${ftin(o.cy-o.top)} deep from the podium to the back row.`;
