@@ -393,6 +393,7 @@ h1,h2,h3{font-family:var(--lato);font-weight:700;margin:0}
     <div class="col-sm-4"><label class="form-label" for="o-span">Width of the string arc (degrees)</label><input class="form-control" type="number" id="o-span" value="160" min="120" max="220" step="5"></div>
     <div class="col-sm-4 d-flex align-items-end"><div class="form-check"><input class="form-check-input" type="checkbox" id="o-col" checked><label class="form-check-label" for="o-col">Color chairs by section</label></div></div>
     <div class="col-sm-4"><label class="form-label" for="o-cy">Conductor (ft upstage of curtain line)</label><input class="form-control" type="number" id="o-cy" value="-4" min="-7" max="35" step="0.5"><div class="form-text">Negative puts the podium on the apron.</div></div>
+    <div class="col-sm-4"><label class="form-label" for="o-r1">Podium to front desks (ft)</label><input class="form-control" type="number" id="o-r1" value="5.5" min="4.5" max="12" step="0.5"><div class="form-text">To the front chairs. Fit can bring it to 5 ft.</div></div>
     <div class="col-sm-4"><label class="form-label" for="o-cx">Off center (ft, + is stage left)</label><input class="form-control" type="number" id="o-cx" value="0" step="0.5"></div>
     <div class="col-sm-4 d-flex flex-column justify-content-end"><div class="form-check"><input class="form-check-input" type="checkbox" id="o-fit" checked><label class="form-check-label" for="o-fit">Fit to the room's depth</label></div><div class="form-check"><input class="form-check-input" type="checkbox" id="o-pod" checked><label class="form-check-label" for="o-pod">Add podium and conductor stand</label></div></div>
     <div class="col-12"><div class="muted-note" id="o-sum"></div></div>
@@ -967,45 +968,54 @@ $('o-tab').tBodies[0].innerHTML=OWEDGE.map(([k,n,d,p])=>`<tr><th scope="row" cla
   ['v1','v2','va','vc'].map(v=>`<option value="${v}"${v===d?' selected':''}>${OSEC[v].n}</option>`).join('')}<option value="">Empty</option></select></td><td><input class="form-control form-control-sm" type="number" id="o-n-${k}" value="${p}" min="0" max="40" aria-label="${n} players"></td></tr>`).join('');
 /* desk geometry per section: chair spacing inside a desk, room between desks, row depth, chair-to-stand */
 const ODIM=(v,t=1)=>v==='vc'?{cs:2.6,dg:.7,rg:4.75*t,sg:2.4}:{cs:1.9,dg:.5,rg:3.75*t,sg:STAND_GAP};
-const OR1=6.5; /* podium to the front desks */
+const OR1=()=>Math.max(4.5,Math.min(12,+$('o-r1').value||6)); /* podium to the front desks (chair centers) */
+const inPoly=(x,y,P)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const [xi,yi]=P[i],[xj,yj]=P[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c};
 function orchPlan(o={}){
-  const span=rad(o.span||Math.max(120,Math.min(220,+$('o-span').value||180)));
+  const span=rad(o.span||Math.max(120,Math.min(220,+$('o-span').value||180))),r1=o.r1||OR1(),fl=o.flat||0;
+  const cx=+$('o-cx').value||0,cy=o.cy!=null?o.cy:-(+$('o-cy').value||0),cyc=cy+fl;
   const sec=OWEDGE.map(([k])=>{const v=$('o-s-'+k).value,n=v?Math.max(0,Math.min(40,+$('o-n-'+k).value||0)):0;return{k,v,n,d:ODIM(v,o.tight||1)}});
-  /* fill one wedge front to back; rows hold as many desks as the arc length allows */
-  const fill=(s,wa)=>{const rows=[];let left=Math.ceil(s.n/2),r=OR1;
-    for(let g=0;left>0&&g<14;g++){const fit=Math.floor((r*wa+s.d.dg+s.d.cs-2.2)/(2*s.d.cs+s.d.dg)),k2=Math.min(fit,left);
-      if(k2>0){rows.push({r,n:k2});left-=k2}r+=s.d.rg} /* a row too narrow for one desk is left empty */
-    if(left>0)rows.push({r,n:left,over:1});
+  /* how far each row can swing left and right before a chair would leave the floor (off the apron, past the curtain line in the wings) */
+  const R=curRoom(),P=R.id==='stage'?V.floor:R.poly,cache={};
+  const ok=(x,y)=>!P||[[0,0],[.9,.9],[-.9,.9],[.9,-.9],[-.9,-.9]].every(([dx,dy])=>inPoly(x+dx,y+dy,P));
+  const range=r=>{const k=r.toFixed(2);if(cache[k])return cache[k];const st=rad(1);let L=0,Rr=0;
+    if(ok(cx,cyc-r)){for(let a=st;a<=span/2+1e-9;a+=st){if(!ok(cx-r*Math.sin(a),cyc-r*Math.cos(a)))break;L=a}
+      for(let a=st;a<=span/2+1e-9;a+=st){if(!ok(cx+r*Math.sin(a),cyc-r*Math.cos(a)))break;Rr=a}}
+    return cache[k]=[-L,Rr]};
+  /* fill one wedge (its share f0..f1 of each row) front to back; rows hold as many desks as the arc length allows */
+  const fill=(s,f0,f1)=>{const rows=[];let left=Math.ceil(s.n/2),r=r1+fl;
+    for(let g=0;left>0&&g<16;g++){const [aL,aR]=range(r),a1=aL+f0*(aR-aL),a2=aL+f1*(aR-aL);
+      const fit=Math.floor((r*(a2-a1)+s.d.dg+s.d.cs-2.2)/(2*s.d.cs+s.d.dg)),k2=Math.min(Math.max(0,fit),left);
+      if(k2>0){rows.push({r,n:k2,a1,a2});left-=k2}r+=s.d.rg} /* a row too narrow for one desk is left empty */
+    if(left>0){const [aL,aR]=range(r);rows.push({r,n:left,a1:aL+f0*(aR-aL),a2:aL+f1*(aR-aL),over:1})}
     return rows};
   const depth=rows=>rows.length?rows[rows.length-1].r:0;
   /* share out the arc so no section sits much deeper than the others: start by desk count, then keep giving the deepest wedge more room */
   let w=sec.map(s=>s.n?Math.ceil(s.n/2)*(s.v==='vc'?1.35:1):.4),best=null;
-  for(let it=0;it<60;it++){const tw=w.reduce((x,y)=>x+y,0);const rows=sec.map((s,i)=>s.n?fill(s,span*w[i]/tw):[]);
+  for(let it=0;it<60;it++){const tw=w.reduce((x,y)=>x+y,0);let acc=0;
+    const rows=sec.map((s,i)=>{const f0=acc;acc+=w[i]/tw;return s.n?fill(s,f0,acc):[]});
     const ds=rows.map(depth),mx=Math.max(...ds);
     if(!best||mx<best.mx-1e-9)best={mx,w:[...w],rows};
     const i=ds.indexOf(mx);w[i]*=1.08}
-  const tw=best.w.reduce((x,y)=>x+y,0);let acc=-span/2;
-  const plan=sec.map((s,i)=>{const wa=span*best.w[i]/tw,a1=acc,a2=acc+wa;acc=a2;return{...s,a1,a2,rows:best.rows[i]}});
-  return{plan,span}}
+  const plan=sec.map((s,i)=>({...s,left:i<2,rows:best.rows[i]}));
+  return{plan,span,r1,fl,cx,cy}}
 /* lays the orchestra out as a list of parts, so the summary can measure it before anything is added */
 function orchLayout(o={}){
-  const {plan,span}=orchPlan(o);const lab=$('o-lab').value,col=$('o-col').checked;
-  const cx=+$('o-cx').value||0,cy=o.cy!=null?o.cy:-(+$('o-cy').value||0);const out=[];
+  const {plan,span,r1,fl,cx,cy}=orchPlan(o);const lab=$('o-lab').value,col=$('o-col').checked;const out=[];
   const put=(t,x,y,r,extra={})=>{const o={t,x,y,r,extra};out.push(o);return o};
-  const polar=(r,a)=>[cx+r*Math.sin(a),cy-r*Math.cos(a)];
+  /* flatter arcs: the arcs' center sits fl ft downstage of the podium, so the rows curve less and the sides come forward */
+  const polar=(r,a)=>[cx+r*Math.sin(a),cy+fl-r*Math.cos(a)];
   const ex=(sec,desk)=>{const o={};if(col)o.c=OSEC[sec].c;if(lab==='desk'&&desk)o.l=`${OSEC[sec].a} ${desk}`;else if(lab!=='none')o.l=OSEC[sec].a;return o};
-  let top=cy-OR1;const up=y=>{top=Math.min(top,y)};
+  let top=cy-r1;const up=y=>{top=Math.min(top,y)};
   let strings=0,desks=0;
   for(const p of plan){if(!p.v||!p.n)continue;strings+=p.n;
-    const inner=p.a2<=0?p.a2:p.a1>=0?p.a1:0; /* the wedge edge nearest the center line: desk 1 sits there */
-    const dir=inner===p.a2?-1:1;let desk=1,players=p.n;
-    p.rows.forEach(row=>{const dw=(2*p.d.cs+p.d.dg)/row.r,used=row.n*dw,mid=(p.a1+p.a2)/2,start=mid-dir*used/2;
+    const dir=p.left?-1:1;let desk=1,players=p.n; /* desk 1 sits at the wedge edge nearest the center line */
+    p.rows.forEach(row=>{const dw=(2*p.d.cs+p.d.dg)/row.r,used=row.n*dw,mid=(row.a1+row.a2)/2,start=mid-dir*used/2;
       for(let i=0;i<row.n&&players>0;i++){const ac=start+dir*(i+.5)*dw;const ch=Math.min(2,players);
         for(let j=0;j<ch;j++){const aa=ch===1?ac:ac+(j-.5)*p.d.cs/row.r;const [x,y]=polar(row.r,aa);put('chair',x,y,deg(aa),ex(p.v,desk));up(y)}
         const [sx,sy]=polar(row.r-p.d.sg,ac);put('stand',sx,sy,deg(ac));players-=ch;desk++;desks++}})}
   /* basses: an arc behind the outside right wedge, a stand for every two */
   const nb=Math.max(0,Math.min(12,+$('o-bass').value||0));
-  if(nb){const w=plan[3],lastR=w.rows.length?w.rows[w.rows.length-1].r:OR1,rb=lastR+4.75,st=2.4/rb,mid=(w.a1+w.a2)/2,a0=mid-(nb-1)*st/2;
+  if(nb){const w=plan[3],lr=w.rows[w.rows.length-1],lastR=lr?lr.r:r1+fl,rb=lastR+4.75,st=2.4/rb,mid=lr?(lr.a1+lr.a2)/2:rad(45),a0=mid-(nb-1)*st/2;
     for(let i=0;i<nb;i++){const a=a0+i*st,[x,y]=polar(rb,a);put('bass',x,y,deg(a),ex('cb',Math.floor(i/2)+1));up(y-1)}
     for(let i=0;i<nb;i+=2){const a=i+1<nb?a0+(i+.5)*st:a0+i*st,[x,y]=polar(rb-2.6,a);put('stand',x,y,deg(a))}}
   /* winds and brass: straight rows just behind the deepest string chair */
@@ -1032,27 +1042,40 @@ function orchLayout(o={}){
   if(!winds.length&&!(timp||perc))top=Math.min(top,strTop-1);
   if($('o-pod').checked){put('podium',cx,cy,0);put('cstand',cx,cy-2.1,0)}
   return{out,top,cy,strings,desks,nb,side,span:deg(span),wn:winds.reduce((a,b)=>a+b,0)}}
-/* Fit to the room: try one squeeze after another until everything clears the back wall.
-   Order: as set; percussion beside the winds; wider string arc; rows a little tighter; podium further downstage. */
+/* Fit to the room: try combinations of squeezes, least change first, and take the first that clears the
+   back wall (the cyc on stage) with every chair still on the floor. */
+function orchOnFloor(L){const R=curRoom(),P=R.id==='stage'?V.floor:R.poly;if(!P)return true;
+  return L.out.every(i=>!['chair','bass','stand'].includes(i.t)||[[0,0],[.8,.8],[-.8,.8],[.8,-.8],[-.8,-.8]].every(([dx,dy])=>inPoly(i.x+dx,i.y+dy,P)))}
 function orchFit(){
   if(!$('o-fit').checked)return{L:orchLayout(),did:[]};
   const R=curRoom(),wall=(R.id==='stage'?V.cyc.y:R.bounds.y1)+.5,span0=Math.max(120,Math.min(220,+$('o-span').value||180));
   const cyMax=R.id==='stage'?V.apron-2:R.bounds.y2-3; /* podium no closer than 2 ft to the apron edge or 3 ft to the front wall */
-  const cy0=-(+$('o-cy').value||0);
-  const steps=[[{},''],[{percSide:1},'moved percussion beside the winds']];
-  for(const sp of [180,195,210])if(sp>span0)steps.push([{percSide:1,span:sp},`widened the string arc to ${sp}°`]);
-  steps.push([{percSide:1,span:Math.max(span0,210),tight:.92},'tightened the rows a little']);
-  if(cyMax>cy0+.4)steps.push([{percSide:1,span:Math.max(span0,210),tight:.92,cy:cyMax},'moved the podium downstage']);
-  let L,did=[];
-  for(const [o,why] of steps){L=orchLayout(o);if(why)did.push(why);if(L.top>=wall)break}
-  if(did.includes('moved percussion beside the winds')&&!L.side)did=did.filter(d=>d!=='moved percussion beside the winds');
+  const cy0=-(+$('o-cy').value||0),r10=OR1();
+  const opts=[];
+  for(const percSide of [0,1])for(const flat of [0,4,8,12])for(const r1 of r10>5?[r10,5]:[r10])for(const span of [span0,...[180,200].filter(v=>v>span0)])
+    for(const tight of [1,.92])for(const cy of cyMax>cy0+.4?[cy0,cyMax]:[cy0]){
+      const cost=percSide+flat/4*1.1+(r1<r10?1.5:0)+(span>span0?(span-span0)/20:0)+(tight<1?3:0)+(cy>cy0?4:0);
+      opts.push({o:{percSide,flat,r1,span,tight,cy},cost})}
+  opts.sort((a,b)=>a.cost-b.cost);
+  let best=null;
+  for(const {o} of opts){const L=orchLayout(o);if(!orchOnFloor(L))continue;
+    if(L.top>=wall){best={L,o};break}
+    if(!best||L.top>best.L.top)best={L,o}}
+  if(!best)return{L:orchLayout(),did:[]};
+  const {L,o}=best,did=[];
+  if(o.percSide&&L.side)did.push('moved percussion beside the winds');
+  if(o.flat)did.push('flattened the string arcs so the sides come forward');
+  if(o.r1<r10)did.push(`brought the front desks in to ${ftin(o.r1)} from the podium`);
+  if(o.span>span0)did.push(`widened the string arc to ${o.span}°`);
+  if(o.tight<1)did.push('tightened the rows a little');
+  if(o.cy>cy0)did.push('moved the podium downstage');
   return{L,did}}
 function orchSummary(){const {L:o,did}=orchFit(),R=curRoom(),st=R.id==='stage',lim=st?V.cyc.y:R.bounds.y1;
   let t=`${o.strings} strings at ${o.desks} desks, ${o.nb} basses, ${o.wn} winds and brass. The setup runs ${ftin(o.cy-o.top)} deep from the podium to the back row.`;
   if(did.length)t+=` To fit, the builder ${did.join(', ')}.`;
   if(o.top<lim-.1)t+=` It still runs ${ftin(lim-o.top)} past the ${st?'cyc':'back wall'}. Try fewer wind rows or players, or put some sections in front of the curtain line.`;
   $('o-sum').textContent=t}
-['o-span','o-bass','o-winds','o-timp','o-perc','o-cy','o-lab','o-fit'].forEach(id=>$(id).addEventListener('input',orchSummary));
+['o-span','o-r1','o-bass','o-winds','o-timp','o-perc','o-cy','o-lab','o-fit'].forEach(id=>$(id).addEventListener('input',orchSummary));
 $('o-tab').addEventListener('input',orchSummary);
 function buildOrch(){
   const {L:{out},did}=orchFit();const g=S.ng++;const ids=[];
