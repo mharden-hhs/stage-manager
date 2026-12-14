@@ -148,6 +148,8 @@ h1,h2,h3{font-family:var(--lato);font-weight:700;margin:0}
 .it .ar{fill:var(--cf,rgba(31,111,209,.08));fill-opacity:.35;stroke:var(--navy2);stroke-width:1.5px;stroke-dasharray:7 4;vector-effect:non-scaling-stroke}
 .it .hit{fill:transparent;stroke:none}
 .it .cbl{fill:none;stroke:#d9962c;stroke-width:3px;vector-effect:non-scaling-stroke;stroke-dasharray:8 3}
+.cab-prev,.cab-dot{pointer-events:none}.cab-prev{stroke:#24435c;stroke-width:2px;vector-effect:non-scaling-stroke;stroke-dasharray:6 4;fill:none}.cab-dot{fill:#24435c}
+svg.cabling{cursor:crosshair}.pal.active{outline:3px solid var(--gold,#fbb954);outline-offset:1px}
 .it .cbl-x{fill:none;stroke:#2563eb;stroke-width:3px;vector-effect:non-scaling-stroke}
 .it .cbl-i{fill:none;stroke:#c2410c;stroke-width:3px;vector-effect:non-scaling-stroke;stroke-dasharray:2 3;stroke-linecap:round}
 .it .cbl-e{fill:none;stroke:#16a34a;stroke-width:3px;vector-effect:non-scaling-stroke;stroke-dasharray:10 3 2 3}
@@ -481,6 +483,7 @@ h1,h2,h3{font-family:var(--lato);font-weight:700;margin:0}
     <ul>
       <li><b>Add equipment</b> by clicking it in the left panel (it lands in the middle of your view) or dragging it onto the stage.</li>
       <li><b>Build a whole ensemble</b> with <b>Band or orchestra rows</b>, <b>Orchestra seating</b>, <b>Seated choir</b> or <b>Choral riser arc</b>. What they add is grouped, so it moves as one piece. Double-click to pick out a single chair.</li>
+      <li><b>Cables:</b> click XLR, instrument or Cat5 cable in the Sound palette, then click where the cable starts and where it ends. Ends that land on a mic, DI, amp, stage box or the rack attach to it, and the cable follows when you move them. Esc stops drawing.</li>
       <li><b>Select several</b> by dragging a box on empty stage, or Shift+click.</li>
       <li><b>Rotate</b> with the round handle (hold Shift for free rotation), the R key, or the boxes on the right.</li>
       <li><b>Pan</b> by holding Space and dragging, dragging with the middle mouse button, or dragging with one finger on a touch screen. <b>Zoom</b> with the mouse wheel, a pinch, or the + and − buttons.</li>
@@ -773,14 +776,39 @@ function itemSVG(it,plain){
 }
 function renderItems(){
   /* draw big things first so chairs and stands sit on top of risers and platforms */
-  const order=it=>({area:0,platform:1,riser3:1,riser4:1,table:2}[it.t]??3);
+  const order=it=>CAT[it.t]&&CAT[it.t].rw?2.5:({area:0,platform:1,riser3:1,riser4:1,table:2}[it.t]??3);
+  syncCables();
   Li.innerHTML=[...S.items].sort((a,b)=>order(a)-order(b)).map(it=>itemSVG(it)).join('');
   const prev=S.cur>0&&UI.showGhost&&roomOf(S.scenes[S.cur-1]).id===curRoom().id?S.scenes[S.cur-1].items:[];$('ghost-g').innerHTML=itemsMarkup(prev);status()}
 const ORDER={area:0,platform:1,riser3:1,riser4:1,table:2};
 function itemsMarkup(items){return [...items].sort((a,b)=>(ORDER[a.t]??3)-(ORDER[b.t]??3)).map(it=>itemSVG(it,true)).join('')}
-function moveEls(ids){for(const id of ids){const it=byId(id),el=Li.querySelector(`[data-id="${id}"]`);if(it&&el){el.setAttribute('transform',`translate(${r2(it.x)} ${r2(it.y)})`);el.firstChild.setAttribute('transform',`rotate(${r2(it.r||0)})`)}}status()}
+function moveEls(ids){ids=[...ids];if(S.items.some(c=>(c.a!=null&&ids.includes(c.a))||(c.b!=null&&ids.includes(c.b)))){renderItems();return}for(const id of ids){const it=byId(id),el=Li.querySelector(`[data-id="${id}"]`);if(it&&el){el.setAttribute('transform',`translate(${r2(it.x)} ${r2(it.y)})`);el.firstChild.setAttribute('transform',`rotate(${r2(it.r||0)})`)}}status()}
 function renderAll(){renderStage();renderGrid();renderItems();applyView()}
 
+/* ---------- cables that stay attached: a cable's a/b name the items its ends sit on ---------- */
+function cableEnds(c){const r=rad(c.r||0),dx=c.w/2*Math.cos(r),dy=c.w/2*Math.sin(r);return[{x:c.x-dx,y:c.y-dy},{x:c.x+dx,y:c.y+dy}]}
+function setCable(c,A,B){c.x=r2((A.x+B.x)/2);c.y=r2((A.y+B.y)/2);c.w=Math.max(.5,r2(Math.hypot(B.x-A.x,B.y-A.y)));c.r=normA(r2(deg(Math.atan2(B.y-A.y,B.x-A.x))))}
+function syncCables(){for(const c of S.items){if(!CAT[c.t]||!CAT[c.t].rw||(c.a==null&&c.b==null))continue;
+  const [A,B]=cableEnds(c),ia=c.a!=null?byId(c.a):null,ib=c.b!=null?byId(c.b):null;
+  if(c.a!=null&&!ia)delete c.a;if(c.b!=null&&!ib)delete c.b;
+  const pa=ia?{x:ia.x,y:ia.y}:A,pb=ib?{x:ib.x,y:ib.y}:B;
+  if(Math.abs(pa.x-A.x)+Math.abs(pa.y-A.y)+Math.abs(pb.x-B.x)+Math.abs(pb.y-B.y)>.01)setCable(c,pa,pb)}}
+let cableMode=null; /* {t, start:{x,y,id}} while drawing cables */
+function startCableMode(t){cableMode={t,start:null};svg.classList.add('cabling');Lo.innerHTML='';
+  document.querySelectorAll('.pal[data-add]').forEach(b=>b.classList.toggle('active',b.dataset.add===t));
+  hint(`Drawing ${CAT[t].n}s: click where it starts (on a mic, DI, amp or rack to attach it), then where it ends. Esc to stop.`)}
+function stopCableMode(){if(!cableMode)return;cableMode=null;svg.classList.remove('cabling');Lo.innerHTML='';document.querySelectorAll('.pal.active').forEach(b=>b.classList.remove('active'))}
+/* an end snaps to the item under the pointer, or failing that the nearest item within a short reach (small boxes are hard to hit) */
+function cablePoint(e){const p=toW(e),g=e.target.closest&&e.target.closest('.it');let it=g?byId(+g.dataset.id):null;
+  if(it&&CAT[it.t].rw)it=null;
+  if(!it){const reach=Math.max(1.2,16/view.s);let bd=reach;for(const o of S.items){if(CAT[o.t].rw||CAT[o.t].tx||o.t==='area')continue;const {w,h}=dims(o);const d=Math.max(0,Math.hypot(o.x-p.x,o.y-p.y)-Math.min(w,h)/2);if(d<bd){bd=d;it=o}}}
+  if(it)return{x:it.x,y:it.y,id:it.id};return{x:snapV(p.x),y:snapV(p.y)}}
+function cableClick(e){const q=cablePoint(e);
+  if(!cableMode.start){cableMode.start=q;return}
+  const A=cableMode.start;if(Math.hypot(q.x-A.x,q.y-A.y)<.3)return;
+  const c=newItem(cableMode.t,0,0,{w:1});setCable(c,A,q);if(A.id!=null)c.a=A.id;if(q.id!=null)c.b=q.id;
+  cableMode.start=null;Lo.innerHTML='';sel=new Set([c.id]);commit();renderItems();renderProps();renderPull();
+  hint(`${CAT[c.t].n}, ${ftin(c.w)}${c.a!=null||c.b!=null?', attached':''}. Click to start the next one, or Esc to stop.`)}
 function newItem(t,x,y,extra={}){const c=CAT[t];const it={id:S.nid++,t,x:r2(x),y:r2(y),r:0,...extra};
   if(c.rs&&!it.w){it.w=c.w;it.h=c.h}if(c.rw&&!it.w)it.w=c.w;if(c.ht&&it.ht==null)it.ht=c.ht;if(t==='timp'&&!it.sz)it.sz=c.sz;if(t==='mkat'&&!it.oct)it.oct=4;if(c.tx&&!it.l)it.l='Text';
   S.items.push(it);return it}
@@ -813,7 +841,7 @@ function buildPalette(){
   }
   $('palette').innerHTML=html;
   $('palette').querySelectorAll('[data-add]').forEach(b=>{
-    b.addEventListener('click',()=>{const c=viewCenter();addAt(b.dataset.add,c.x,c.y);hint('Added. Drag it into place.')});
+    b.addEventListener('click',()=>{const k=b.dataset.add;if(CAT[k]&&CAT[k].cab){if(cableMode&&cableMode.t===k)stopCableMode();else startCableMode(k);return}stopCableMode();const c=viewCenter();addAt(k,c.x,c.y);hint('Added. Drag it into place.')});
     b.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain','stp:'+b.dataset.add);e.dataTransfer.effectAllowed='copy'});
   });
 }
@@ -828,6 +856,7 @@ svg.addEventListener('pointerdown',e=>{
   svg.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(ptrs.size===2){drag={mode:'pinch',d0:pinchDist(),s0:view.s};return}
   const p=toW(e);
+  if(cableMode&&e.button===0&&!space){cableClick(e);return}
   if(e.button===1||space||e.button===2){drag={mode:'pan',sx:e.clientX,sy:e.clientY,vx:view.x,vy:view.y};svg.classList.add('panning');e.preventDefault();return}
   const h=e.target.closest('[data-h]');
   if(h&&sel.size===1){const it=byId([...sel][0]);drag={mode:'rot',it,r0:it.r};return}
@@ -844,6 +873,7 @@ function pinchDist(){const a=[...ptrs.values()];return Math.hypot(a[0].x-a[1].x,
 svg.addEventListener('pointermove',e=>{
   const p=toW(e);lastPtr=p;
   if(ptrs.has(e.pointerId))ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(cableMode&&cableMode.start){const A=cableMode.start,q=cablePoint(e);Lo.innerHTML=`<path class="cab-prev" d="M${A.x} ${A.y}L${q.x} ${q.y}"/><circle class="cab-dot" cx="${A.x}" cy="${A.y}" r=".25"/>`}
   if(!drag){status();return}
   if(drag.mode==='pinch'&&ptrs.size===2){const a=[...ptrs.values()],r=svg.getBoundingClientRect();const cx=(a[0].x+a[1].x)/2-r.left,cy=(a[0].y+a[1].y)/2-r.top;zoomAt(cx,cy,drag.s0*pinchDist()/drag.d0/view.s);return}
   if(drag.mode==='pan'){view.x=drag.vx-(e.clientX-drag.sx)/view.s;view.y=drag.vy-(e.clientY-drag.sy)/view.s;if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>4)drag.tap=false;applyView();return}
@@ -859,7 +889,7 @@ function endPtr(e){
   if(d.mode==='pinch'){if(ptrs.size<2)drag=null;return}
   drag=null;svg.classList.remove('panning');
   if(d.mode==='pan'){if(d.tap&&sel.size){sel.clear();renderItems();renderProps()}return}
-  if(d.mode==='move'){if(d.moved){commit();renderItems();renderProps()}return}
+  if(d.mode==='move'){if(d.moved){let det=0;for(const id of d.start.keys()){const c=byId(id);if(c&&CAT[c.t].rw&&(c.a!=null||c.b!=null)&&!(d.start.has(c.a)&&(c.b==null||d.start.has(c.b)))){delete c.a;delete c.b;det++}}commit();renderItems();renderProps();if(det)hint('Cable moved on its own, so it is no longer attached.')}return}
   if(d.mode==='rot'){if(d.moved){commit();renderProps()}return}
   if(d.mode==='marq'){Lo.innerHTML='';const b=d.box;if(!b||b.w*view.s<4&&b.h*view.s<4){if(!d.add&&sel.size){sel.clear();renderItems();renderProps()}return}
     const ids=S.items.filter(o=>o.x>=b.x&&o.x<=b.x+b.w&&o.y>=b.y&&o.y<=b.y+b.h).map(o=>o.id);selectIds(ids,d.add);renderItems();renderProps()}
@@ -875,9 +905,11 @@ svg.addEventListener('wheel',e=>{e.preventDefault();const r=svg.getBoundingClien
   else{view.x+=e.deltaX/view.s;view.y+=e.deltaY/view.s;applyView()}},{passive:false});
 
 /* ---------- actions ---------- */
+/* copies keep their cable links only when both ends' items were copied too */
+function relink(made,idm){for(const n of made){for(const k of ['a','b'])if(n[k]!=null){if(idm.has(n[k]))n[k]=idm.get(n[k]);else delete n[k]}}}
 function selItems(){return S.items.filter(i=>sel.has(i.id))}
 function del(){if(!sel.size)return;S.items=S.items.filter(i=>!sel.has(i.id));sel.clear();commit();renderItems();renderProps();renderPull()}
-function cloneSel(dx,dy){const gm=new Map();const ids=[];for(const it of selItems()){const n={...it,id:S.nid++,x:r2(it.x+dx),y:r2(it.y+dy)};if(it.g){if(!gm.has(it.g))gm.set(it.g,S.ng++);n.g=gm.get(it.g)}S.items.push(n);ids.push(n.id)}sel=new Set(ids);commit();renderItems();renderProps();renderPull()}
+function cloneSel(dx,dy){const gm=new Map();const ids=[],idm=new Map(),made=[];for(const it of selItems()){const n={...it,id:S.nid++,x:r2(it.x+dx),y:r2(it.y+dy)};idm.set(it.id,n.id);made.push(n);if(it.g){if(!gm.has(it.g))gm.set(it.g,S.ng++);n.g=gm.get(it.g)}S.items.push(n);ids.push(n.id)}relink(made,idm);sel=new Set(ids);commit();renderItems();renderProps();renderPull()}
 function rotSel(da){const its=selItems();if(!its.length)return;
   if(its.length===1){its[0].r=normA(r2((its[0].r||0)+da))}else{const cx=its.reduce((a,i)=>a+i.x,0)/its.length,cy=its.reduce((a,i)=>a+i.y,0)/its.length,c=Math.cos(rad(da)),s=Math.sin(rad(da));
     for(const i of its){const x=i.x-cx,y=i.y-cy;i.x=r2(cx+x*c-y*s);i.y=r2(cy+x*s+y*c);i.r=normA(r2((i.r||0)+da))}}
@@ -905,7 +937,10 @@ function renderProps(){
   }else{
     const it=its[0],c=CAT[it.t],d=dims(it);
     let extra='';
-    if(c.rw)extra+=`<div class="mb-2"><label class="form-label" for="p-w">Length (ft)</label><input class="form-control form-control-sm" type="number" id="p-w" min="1" max="200" step="1" value="${it.w}"></div>`;
+    if(c.rw){const nm=id=>{const o=byId(id);return o?esc(o.l||CAT[o.t].n):''};const both=it.a!=null&&it.b!=null;
+      extra+=`<div class="mb-2"><label class="form-label" for="p-w">Length (ft)</label><input class="form-control form-control-sm" type="number" id="p-w" min="1" max="200" step="1" value="${it.w}"${both?' disabled':''}></div>`;
+      if(it.a!=null||it.b!=null)extra+=`<p class="muted-note mb-2">Attached to ${[it.a,it.b].filter(v=>v!=null).map(nm).join(' and ')}. It follows ${both?'them':'it'} when moved. Dragging the cable itself detaches it.</p>`;
+      else if(c.cab)extra+=`<p class="muted-note mb-2">Tip: click ${esc(c.n)} in the palette to draw cables that attach to mics, DIs, amps and the rack.</p>`}
     if(c.rs)extra+=`<div class="row g-2 mb-2"><div class="col"><label class="form-label" for="p-w">Width (ft)</label><input class="form-control form-control-sm" type="number" id="p-w" min="1" max="100" step="0.5" value="${it.w}"></div><div class="col"><label class="form-label" for="p-h">Depth (ft)</label><input class="form-control form-control-sm" type="number" id="p-h" min="1" max="60" step="0.5" value="${it.h}"></div></div>`;
     if(it.t==='platform')extra+=`<div class="mb-2"><label class="form-label" for="p-ht">Height</label><select class="form-select form-select-sm" id="p-ht">${['','8″','16″','24″','32″'].map(v=>`<option${(it.ht||'')===v?' selected':''} value="${v}">${v||'not shown'}</option>`).join('')}</select></div>`;
     if(it.t==='timp')extra+=`<div class="mb-2"><label class="form-label" for="p-sz">Drum size</label><select class="form-select form-select-sm" id="p-sz">${TIMP.map(v=>`<option${(it.sz||29)===v?' selected':''} value="${v}">${v}″</option>`).join('')}</select></div>`;
@@ -1342,10 +1377,10 @@ document.addEventListener('keydown',e=>{
   if(mod&&k.toLowerCase()==='a'){e.preventDefault();ACT.all();return}
   if(mod&&k.toLowerCase()==='g'){e.preventDefault();e.shiftKey?ungroup():group();return}
   if(mod&&k.toLowerCase()==='c'){if(sel.size){clip=JSON.stringify(selItems());hint(`Copied ${sel.size}.`)}return}
-  if(mod&&k.toLowerCase()==='v'){if(clip){const its=JSON.parse(clip);const gm=new Map();const ids=[];for(const it of its){const n={...it,id:S.nid++,x:r2(it.x+2),y:r2(it.y+2)};if(it.g){if(!gm.has(it.g))gm.set(it.g,S.ng++);n.g=gm.get(it.g)}S.items.push(n);ids.push(n.id)}clip=JSON.stringify(its.map(i=>({...i,x:i.x+2,y:i.y+2})));sel=new Set(ids);commit();renderItems();renderProps();renderPull()}e.preventDefault();return}
+  if(mod&&k.toLowerCase()==='v'){if(clip){const its=JSON.parse(clip);const gm=new Map();const ids=[],idm=new Map(),made=[];for(const it of its){const n={...it,id:S.nid++,x:r2(it.x+2),y:r2(it.y+2)};idm.set(it.id,n.id);made.push(n);if(it.g){if(!gm.has(it.g))gm.set(it.g,S.ng++);n.g=gm.get(it.g)}S.items.push(n);ids.push(n.id)}relink(made,idm);clip=JSON.stringify(its.map(i=>({...i,x:i.x+2,y:i.y+2})));sel=new Set(ids);commit();renderItems();renderProps();renderPull()}e.preventDefault();return}
   if(mod)return;
   if(k==='Delete'||k==='Backspace'){e.preventDefault();del();return}
-  if(k==='Escape'){sel.clear();renderItems();renderProps();return}
+  if(k==='Escape'){if(cableMode){stopCableMode();hint('Stopped drawing cables.');return}sel.clear();renderItems();renderProps();return}
   if(k==='r'||k==='R'){rotSel(e.shiftKey?-15:15);return}
   if(k==='f'||k==='F'){fit();return}
   if(k==='PageUp'){goScene(S.cur-1);e.preventDefault();return}
