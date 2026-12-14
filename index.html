@@ -99,6 +99,7 @@ h1,h2,h3{font-family:var(--lato);font-weight:700;margin:0}
 .muted-note{font-size:13px;color:var(--soft);font-weight:300}
 .modal-content{border-radius:14px}
 .modal-header{background:var(--navy);color:#fff;border-radius:13px 13px 0 0}
+.modal-header .modal-title{color:#fff}
 .modal-header .btn-close{filter:invert(1) grayscale(1) brightness(2)}
 .modal .form-label{font-weight:700;font-size:14px}
 .keys td{padding:3px 8px;font-size:14px}.keys kbd{font-size:12px}
@@ -357,6 +358,13 @@ h1,h2,h3{font-family:var(--lato);font-weight:700;margin:0}
     </tbody></table>
     <p class="muted-note mt-3 mb-0">Stage measurements are traced from the architect's plan, so check anything tight with a tape measure. Positions read as feet stage right (SR) or stage left (SL) of center, and upstage (US) or downstage (DS) of the main curtain line.</p>
   </div>
+</div></div></div>
+
+<!-- Messages, confirmations and name prompts (in place of the browser's alert/confirm/prompt) -->
+<div class="modal fade" id="m-dlg" tabindex="-1" aria-labelledby="m-dlg-t" aria-hidden="true" data-bs-backdrop="static"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+  <div class="modal-header"><h2 class="modal-title fs-5" id="m-dlg-t"></h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+  <form id="f-dlg"><div class="modal-body"><p id="m-dlg-msg" class="mb-0"></p><input class="form-control mt-3" id="m-dlg-in" autocomplete="off"></div>
+  <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal" id="m-dlg-no">Cancel</button><button type="submit" class="btn btn-primary" id="m-dlg-ok" style="background:var(--navy);border-color:var(--navy)">OK</button></div></form>
 </div></div></div>
 
 <input type="file" id="file-in" accept=".json,application/json" hidden>
@@ -761,22 +769,35 @@ function buildRisers(){
 }
 $('a-go').addEventListener('click',buildArcs);$('r-go').addEventListener('click',buildRisers);
 
+/* ---------- Bootstrap dialogs: dlg({title,msg,ok,cancel,danger,input}) resolves true/false, or the typed text/null ---------- */
+function dlg(o){return new Promise(res=>{
+  const m=$('m-dlg'),inp=$('m-dlg-in'),ok=$('m-dlg-ok'),no=$('m-dlg-no');let val=null;
+  $('m-dlg-t').textContent=o.title||'Stage Manager';$('m-dlg-msg').textContent=o.msg||'';
+  inp.hidden=o.input==null;inp.value=o.input??'';inp.placeholder=o.placeholder||'';
+  ok.textContent=o.ok||'OK';no.hidden=o.cancel===false;no.textContent=o.cancel||'Cancel';
+  ok.className='btn '+(o.danger?'btn-danger':'btn-primary');ok.style.cssText=o.danger?'':'background:var(--navy);border-color:var(--navy)';
+  $('f-dlg').onsubmit=e=>{e.preventDefault();if(o.input!=null&&!inp.value.trim())return inp.focus();val=o.input!=null?inp.value.trim():true;bootstrap.Modal.getInstance(m).hide()};
+  m.addEventListener('shown.bs.modal',()=>(o.input!=null?inp:ok).focus(),{once:true});
+  m.addEventListener('hidden.bs.modal',()=>res(val??(o.input!=null?null:false)),{once:true});
+  bootstrap.Modal.getOrCreateInstance(m).show();})}
+const say=(msg,title)=>dlg({msg,title,cancel:false});
 /* ---------- files and saved setups ---------- */
 function lib(){try{return JSON.parse(localStorage.getItem('stp-lib')||'{}')}catch(e){return{}}}
-function setLib(l){try{localStorage.setItem('stp-lib',JSON.stringify(l));return true}catch(e){alert('This browser could not save. Try downloading a setup file instead.');return false}}
+function setLib(l){try{localStorage.setItem('stp-lib',JSON.stringify(l));return true}catch(e){say('This browser could not save. Try File › Download setup file instead.','Could not save');return false}}
 function showTitle(){const t=S.title||curName||'Untitled setup';$('title-show').textContent=t;$('title-show-lg').textContent=t;document.title=(S.title||curName?t+' · ':'')+'HHS Stage Manager'}
-function save(as){let name=curName;if(as||!name){name=prompt('Name this setup',S.title||curName||'');if(!name)return;name=name.trim();if(!name)return}
-  const l=lib();if(as&&l[name]&&!confirm(`Replace the saved setup “${name}”?`))return;l[name]={S,at:Date.now()};if(setLib(l)){curName=name;persist();showTitle();hint(`Saved as “${name}”.`)}}
+async function save(as){let name=curName;if(as||!name){name=await dlg({title:as?'Save as':'Save setup',msg:'Name this setup.',input:S.title||curName||'',placeholder:'Winter Concert: Concert Band',ok:'Save'});if(!name)return}
+  const l=lib();if(as&&l[name]&&!await dlg({title:'Replace saved setup?',msg:`There is already a saved setup called “${name}”. Replace it?`,ok:'Replace',danger:true}))return;l[name]={S,at:Date.now()};if(setLib(l)){curName=name;persist();showTitle();hint(`Saved as “${name}”.`)}}
 function loadState(st,name){S={...blank(),...st};curName=name||null;sel.clear();hist=[];hi=-1;commit();showTitle();renderPull();renderProps();fit()}
 function openList(){const l=lib(),names=Object.keys(l).sort((a,b)=>l[b].at-l[a].at);
   $('open-list').innerHTML=names.length?names.map(n=>`<div class="list-group-item d-flex align-items-center gap-2"><button class="btn btn-link p-0 text-start flex-grow-1 fw-bold" data-open="${esc(n)}">${esc(n)}<br><small class="text-body-secondary fw-normal">${new Date(l[n].at).toLocaleString()} · ${l[n].S.items.length} items</small></button><button class="btn btn-sm btn-outline-danger" data-delsave="${esc(n)}" aria-label="Delete ${esc(n)}"><i class="fa-duotone fa-light fa-trash-can" aria-hidden="true"></i><span class="visually-hidden">Delete</span>✕</button></div>`).join(''):'<p class="muted-note mb-0">No saved setups yet. Use File › Save.</p>';
   $('open-list').querySelectorAll('[data-open]').forEach(b=>b.addEventListener('click',()=>{loadState(lib()[b.dataset.open].S,b.dataset.open);bootstrap.Modal.getOrCreateInstance($('m-open')).hide()}));
-  $('open-list').querySelectorAll('[data-delsave]').forEach(b=>b.addEventListener('click',()=>{if(!confirm(`Delete “${b.dataset.delsave}”?`))return;const l=lib();delete l[b.dataset.delsave];setLib(l);if(curName===b.dataset.delsave){curName=null;showTitle()}openList()}));
+  $('open-list').querySelectorAll('[data-delsave]').forEach(b=>b.addEventListener('click',async()=>{const n=b.dataset.delsave;bootstrap.Modal.getInstance($('m-open')).hide();await new Promise(r=>$('m-open').addEventListener('hidden.bs.modal',r,{once:true}));
+    if(!await dlg({title:'Delete saved setup?',msg:`Delete “${n}”? This can't be undone.`,ok:'Delete',danger:true}))return openList();b.dataset.delsave=n;const l=lib();delete l[b.dataset.delsave];setLib(l);if(curName===b.dataset.delsave){curName=null;showTitle()}openList()}));
   bootstrap.Modal.getOrCreateInstance($('m-open')).show()}
 function exportFile(){const name=(S.title||curName||'stage-setup').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')||'stage-setup';
   const blob=new Blob([JSON.stringify({app:'hhs-stage-manager',...S},null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name+'.stage.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
 $('file-in').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
-  try{const d=JSON.parse(await f.text());if(!Array.isArray(d.items))throw 0;d.items=d.items.filter(i=>CAT[i.t]);delete d.app;loadState(d,null);hint('Setup opened.')}catch(err){alert('That file is not a Stage Manager setup.')}});
+  try{const d=JSON.parse(await f.text());if(!Array.isArray(d.items))throw 0;d.items=d.items.filter(i=>CAT[i.t]);delete d.app;loadState(d,null);hint('Setup opened.')}catch(err){say('That file is not a Stage Manager setup.','Could not open file')}});
 
 /* ---------- details ---------- */
 function syncDetails(){$('d-title').value=S.title||'';$('d-date').value=S.date||'';$('d-notes').value=S.notes||''}
@@ -798,13 +819,13 @@ addEventListener('beforeprint',beforePrint);addEventListener('afterprint',afterP
 /* ---------- menu wiring ---------- */
 const modal=id=>bootstrap.Modal.getOrCreateInstance($(id));
 const ACT={
-  new:()=>{if(S.items.length&&!confirm('Start a new, empty setup? Save first if you want to keep this one.'))return;loadState(blank(),null)},
+  new:async()=>{if(S.items.length&&!await dlg({title:'Start a new setup?',msg:'This clears the stage. Save first if you want to keep this one.',ok:'Start new'}))return;loadState(blank(),null)},
   open:openList,save:()=>save(false),saveas:()=>save(true),details:()=>{syncDetails();modal('m-det').show()},
   export:exportFile,import:()=>$('file-in').click(),print:()=>print(),
   undo,redo,dup:()=>cloneSel(2,2),del,rotl:()=>rotSel(-15),rotr:()=>rotSel(15),group,ungroup,
   all:()=>{sel=new Set(S.items.map(i=>i.id));renderItems();renderProps()},
   selgroup:()=>{const it=selItems()[0];if(it)selectIds(groupOf(it),false);renderItems();renderProps()},
-  clear:()=>{if(!S.items.length||!confirm('Remove everything from the stage?'))return;S.items=[];sel.clear();commit();renderItems();renderProps();renderPull()},
+  clear:async()=>{if(!S.items.length||!await dlg({title:'Clear the stage?',msg:'Remove everything from the stage? You can undo this.',ok:'Clear',danger:true}))return;S.items=[];sel.clear();commit();renderItems();renderProps();renderPull()},
   arcs:()=>{arcSummary();modal('m-arcs').show()},risers:()=>{risSummary();modal('m-ris').show()},
   fit,zin:()=>{const r=svg.getBoundingClientRect();zoomAt(r.width/2,r.height/2,1.3)},zout:()=>{const r=svg.getBoundingClientRect();zoomAt(r.width/2,r.height/2,1/1.3)},
   theme:()=>{const r=document.documentElement;const cur=r.getAttribute('data-bs-theme');r.dataset.theme=cur==='dark'?'light':'dark';try{localStorage.setItem('stp-theme',r.dataset.theme)}catch(e){}},
