@@ -518,8 +518,10 @@ const CAT={
   bass:{n:'String bass + stool',g:'Other instruments',w:1.8,h:3,fs:.45,tag:'Bass',draw:()=>C(0,-.8,.55,'b')+P('M0 .1C.75 .1 .75 1.4 0 1.4C-.75 1.4 -.75 .1 0 .1Z','b2')},
   amp:{n:'Amplifier',g:'Other instruments',w:2,h:1.3,fs:.45,tag:'Amp',draw:()=>R(-1,-.65,2,1.3,'b2',.1)+R(-.8,.35,1.6,.18,'k',.04)},
   /* ---- sound ---- */
-  rack6u:{n:'Gator 6U rolling rack',g:'Sound',w:1.92,h:1.85,fs:.42,tag:'6U rack',sz:'23″ × 22″ (GRR-6L)',draw:()=>R(-.96,-.925,1.92,1.85,'b2',.12)+R(-.8,-.78,1.6,1.4,'b',.06)+C(-.7,.8,.1,'k')+C(.7,.8,.1,'k')},
-  stagebox:{n:'Stage box (audio over Ethernet)',g:'Sound',w:1.6,h:1,fs:.38,tag:'Stage box',draw:()=>R(-.8,-.5,1.6,1,'b2',.06)+P('M-.6 .3H.6','ln')},
+  /* department rig: PreSonus StudioLive 16R (3U) and a SoundTools CAT Rack (1U, 12 ch on 3 Cat5 lines) in a Gator 6U rolling rack */
+  rack6u:{n:'Gator 6U rack (StudioLive 16R + CAT Rack)',g:'Sound',w:1.92,h:1.85,fs:.36,tag:'SL16R rack',sz:'23″ × 22″ (GRR-6L)',draw:()=>R(-.96,-.925,1.92,1.85,'b2',.12)+R(-.8,-.78,1.6,1.4,'b',.06)+C(-.7,.8,.1,'k')+C(.7,.8,.1,'k')},
+  /* SoundTools CAT Box: 4 balanced channels over one shielded Cat5 line, 6¾″ × 3″ */
+  stagebox:{n:'CAT Box (4 ch over Cat5)',g:'Sound',w:.56,h:.25,fs:.26,tag:'CAT',sz:'6¾″ × 3″, 4 channels',draw:()=>R(-.28,-.125,.56,.25,'b2',.03)+C(-.17,.03,.035,'k')+C(-.06,.03,.035,'k')+C(.05,.03,.035,'k')+C(.16,.03,.035,'k')},
   di:{n:'DI box',g:'Sound',w:.5,h:.65,fs:.3,tag:'DI',draw:()=>R(-.25,-.325,.5,.65,'b2',.05)},
   micboom:{n:'Mic on boom stand',g:'Sound',w:1.8,h:1.8,fs:.35,draw:()=>C(0,0,.85,'ln')+C(0,0,.12,'k')+P('M0 0L0 .75','ln')+C(0,.82,.13,'k')},
   micshort:{n:'Short mic stand (kick, amp)',g:'Sound',w:1.2,h:1.2,fs:.3,draw:()=>C(0,0,.55,'ln')+C(0,0,.1,'k')+P('M0 0L0 .45','ln')+C(0,.5,.11,'k')},
@@ -842,7 +844,8 @@ function renderChg(){const el=$('chg');
 function renderPull(){renderChg();const show=UI.pull==='show'&&S.scenes.length>1;const rows=show?showRows():pullRows();
   document.querySelectorAll('[data-pull]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pull===(show?'show':'scene')));
   document.querySelector('.pull-tog').hidden=S.scenes.length<2;
-  $('pull-note').textContent=show?'The most of each item on stage at one time, across all scenes. Pull this much from storage.':'';
+  const cats=(show?S.scenes.map(c=>c.items):[S.items]).reduce((m,its)=>Math.max(m,its.filter(i=>i.t==='stagebox').length),0);
+  $('pull-note').textContent=(show?'The most of each item on stage at one time, across all scenes. Pull this much from storage. ':'')+(cats>3?`That is ${cats} CAT Boxes, but the CAT Rack has 3 Cat5 lines (A, B, C), 12 channels in all.`:cats?`CAT Boxes use ${cats} of the CAT Rack's 3 Cat5 lines (${cats*4} of 12 channels).`:'');
   const html=rows.length?rows.map(([k,n])=>`<tr><td>${esc(k)}</td><td>${n}</td></tr>`).join(''):`<tr><td class="muted-note">Nothing on stage yet.</td></tr>`;
   $('pull').innerHTML=html;$('print-pull').innerHTML=rows.length?`<b>Pull list</b>`+rows.map(([k,n])=>`<div><span>${esc(k)}</span><span>${n}</span></div>`).join(''):'';}
 
