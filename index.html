@@ -257,7 +257,7 @@ h1,h2,h3{font-family:var(--lato);font-weight:700;margin:0}
     <h2>Quick build</h2>
     <div class="pal-grp"><div class="pal-list">
       <button class="pal wide" data-act="arcs"><i class="fa-duotone fa-light fa-chair fa-fw ico" aria-hidden="true"></i><span>Band or orchestra rows<br><small>arcs or straight rows of chairs and stands</small></span></button>
-      <button class="pal wide" data-act="risers"><i class="fa-duotone fa-light fa-stairs fa-fw ico" aria-hidden="true"></i><span>Choral riser arc<br><small>3 or 4 step risers in an arc</small></span></button>
+      <button class="pal wide" data-act="risers"><i class="fa-duotone fa-light fa-stairs fa-fw ico" aria-hidden="true"></i><span>Choral riser arc<br><small>Wenger Signature, 3 or 4 step</small></span></button>
     </div></div>
     <h2>Equipment <span class="text-body-secondary fw-normal text-lowercase" style="letter-spacing:0">· click or drag onto the stage</span></h2>
     <div id="palette"></div>
@@ -309,12 +309,12 @@ h1,h2,h3{font-family:var(--lato);font-weight:700;margin:0}
   <div class="modal-header"><h2 class="modal-title fs-5" id="m-ris-t">Choral riser arc</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
   <div class="modal-body"><form id="f-ris" class="row g-3">
     <div class="col-6"><label class="form-label" for="r-n">Riser sections</label><input class="form-control" type="number" id="r-n" value="5" min="1" max="16"></div>
-    <div class="col-6"><label class="form-label" for="r-steps">Steps</label><select class="form-select" id="r-steps"><option value="3">3 step (6 × 4½ ft)</option><option value="4">4 step (6 × 6 ft)</option></select></div>
-    <div class="col-6"><label class="form-label" for="r-shape">Shape</label><select class="form-select" id="r-shape"><option value="arc">Arc</option><option value="straight">Straight line</option></select></div>
-    <div class="col-6"><label class="form-label" for="r-rad">Conductor to front edge (ft)</label><input class="form-control" type="number" id="r-rad" value="16" min="4" max="40" step="0.5"></div>
+    <div class="col-6"><label class="form-label" for="r-steps">Steps</label><select class="form-select" id="r-steps"><option value="3">3 step (top step 24″ high)</option><option value="4">4 step (top step 32″ high)</option></select></div>
+    <div class="col-6"><label class="form-label" for="r-shape">Shape</label><select class="form-select" id="r-shape"><option value="arc">Semicircle, sections touching</option><option value="straight">Straight line</option></select></div>
+    <div class="col-6"><label class="form-label" for="r-rad">Conductor to front edge (ft)</label><div class="form-text mt-0 mb-1" id="r-radnote"></div><input class="form-control" type="number" id="r-rad" value="13.5" min="4" max="40" step="0.5"></div>
     <div class="col-6"><label class="form-label" for="r-cy">Conductor (ft upstage of curtain line)</label><input class="form-control" type="number" id="r-cy" value="-2" min="-7" max="35" step="0.5"></div>
     <div class="col-6"><label class="form-label" for="r-cx">Off center (ft, + is stage left)</label><input class="form-control" type="number" id="r-cx" value="0" step="0.5"></div>
-    <div class="col-12"><div class="muted-note">Each section is drawn at its real size. In an arc the sections meet at their front corners, and the wedges between them at the back are normal for straight risers.</div><div class="muted-note mt-1" id="r-sum"></div></div>
+    <div class="col-12"><div class="muted-note">Sized to the Wenger Signature spec: each section is 4′6″ across the front and tapers out to 6′ (3 step) or 6′6″ (4 step) at the back, with 18″ deep steps and 8″ rises. In a semicircle the tapered sides butt together, which puts the front edges 13′6″ from the conductor.</div><div class="muted-note mt-1" id="r-sum"></div></div>
   </form></div>
   <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button type="button" class="btn btn-primary" id="r-go" style="background:var(--navy);border-color:var(--navy)">Add to stage</button></div>
 </div></div></div>
@@ -393,9 +393,17 @@ function mallets(w,h,rows=2){ /* keyboard percussion: naturals in front, acciden
   for(let i=1;i<n;i++){const x=-w/2+i*w/n;d+=`M${r2(x)} ${r2(-h/2+.05)}V${r2(h/2-.05)}`}
   return s+P(`M${-w/2} 0H${w/2}`,'ln')+P(d,'ln');
 }
-function riser(n){const w=6,h=1.5*n;let s=R(-w/2,-h/2,w,h,'b',.05);
-  for(let i=0;i<n-1;i++){s+=`<rect x="${-w/2}" y="${r2(-h/2+i*1.5)}" width="${w}" height="1.5" class="sh" fill-opacity="${r2(.05*(n-1-i)+.03)}"/>`}
-  let d='';for(let i=1;i<n;i++)d+=`M${-w/2} ${r2(-h/2+i*1.5)}H${w/2}`;return s+P(d,'ln');}
+/* Wenger Signature choral riser: tapered section, 4'6" across the front, 18" deep steps with 8" rises,
+   sides tapered 9.46° (1.5 ft wider for every 4.5 ft of depth) so sections butt together into a semicircle */
+const SIG={front:4.5,taper:1/6};
+const sigW=d=>SIG.front+2*SIG.taper*d; /* width at distance d (ft) back from the front edge */
+function riser(n){const h=1.5*n,y0=h/2;let s='';
+  const tz=(d1,d2,cls,extra='')=>{const a=sigW(d1)/2,b=sigW(d2)/2;return `<polygon points="${r2(-a)},${r2(y0-d1)} ${r2(a)},${r2(y0-d1)} ${r2(b)},${r2(y0-d2)} ${r2(-b)},${r2(y0-d2)}" class="${cls}"${extra}/>`};
+  s+=tz(0,h,'b');
+  for(let i=1;i<n;i++)s+=tz(i*1.5,h,'sh',` fill-opacity=".07"`); /* each higher step a little darker */
+  let d='';for(let i=1;i<n;i++){const w=sigW(i*1.5)/2;d+=`M${r2(-w)} ${r2(y0-i*1.5)}H${r2(w)}`}
+  const bw=sigW(h)/2;
+  return s+P(d,'ln')+R(-bw,-y0-.12,bw*2,.18,'k',.04);} /* back rail */
 const TIMP=[32,29,26,23,20];
 const CAT={
   chair:{n:'Chair',g:'Seating',w:1.5,h:1.5,fs:.55,draw:()=>R(-.7,-.6,1.4,1.3,'b',.25)+R(-.75,-.75,1.5,.34,'k',.12)},
@@ -423,8 +431,8 @@ const CAT={
   harp:{n:'Harp',g:'Other instruments',w:2.4,h:3.6,fs:.55,tag:'Harp',draw:()=>P('M-.9 -1.6L.9 -1.6L.6 .6L-.4 .6Z','b')+C(0,1.25,.5,'b')},
   bass:{n:'String bass + stool',g:'Other instruments',w:1.8,h:3,fs:.45,tag:'Bass',draw:()=>C(0,-.8,.55,'b')+P('M0 .1C.75 .1 .75 1.4 0 1.4C-.75 1.4 -.75 .1 0 .1Z','b2')},
   amp:{n:'Amplifier',g:'Other instruments',w:2,h:1.3,fs:.45,tag:'Amp',draw:()=>R(-1,-.65,2,1.3,'b2',.1)+R(-.8,.35,1.6,.18,'k',.04)},
-  riser3:{n:'Choral riser, 3 step',g:'Risers & staging',w:6,h:4.5,fs:.6,draw:()=>riser(3)},
-  riser4:{n:'Choral riser, 4 step',g:'Risers & staging',w:6,h:6,fs:.6,draw:()=>riser(4)},
+  riser3:{n:'Wenger Signature riser, 3 step',g:'Risers & staging',w:6,h:4.5,fs:.6,sz:'4′6″ front, 6′ back, 4′6″ deep',draw:()=>riser(3)},
+  riser4:{n:'Wenger Signature riser, 4 step',g:'Risers & staging',w:6.5,h:6,fs:.6,sz:'4′6″ front, 6′6″ back, 6′ deep',draw:()=>riser(4)},
   platform:{n:'Platform / deck',g:'Risers & staging',rs:1,w:8,h:4,fs:.7,ht:'8″',tagf:it=>it.ht||'',draw:(it,w,h)=>R(-w/2,-h/2,w,h,'b',.08)+P(`M${-w/2+.3} ${-h/2+.3}L${w/2-.3} ${h/2-.3}M${w/2-.3} ${-h/2+.3}L${-w/2+.3} ${h/2-.3}`,'ln')},
   table:{n:'Table',g:'Risers & staging',rs:1,w:6,h:2.5,fs:.6,tag:'Table',draw:(it,w,h)=>R(-w/2,-h/2,w,h,'b',.1)},
   area:{n:'Marked area',g:'Risers & staging',rs:1,w:10,h:6,fs:.8,tag:'Area',draw:(it,w,h)=>R(-w/2,-h/2,w,h,'ar',.2)},
@@ -561,7 +569,7 @@ function preview(key){
   const pad=.3;const body=parts.map(p=>{const c=CAT[p.t],d=dims(p);return `<g class="it" transform="translate(${p.x} ${p.y}) rotate(${p.r||0})">${c.tx?`<text class="tx" font-size="1" text-anchor="middle" y=".35">Aa</text>`:c.draw(p,d.w,d.h)}</g>`}).join('');
   return `<svg viewBox="${x1-pad} ${y1-pad} ${x2-x1+2*pad} ${y2-y1+2*pad}" aria-hidden="true">${body}</svg>`;
 }
-function sizeTxt(key){if(KITS[key])return'';const c=CAT[key];if(key==='timp')return'23″ to 32″';if(c.tx)return'';const f=v=>ftin(v).replace(/ /g,'');return `${f(c.w)} × ${f(c.h)}`}
+function sizeTxt(key){if(KITS[key])return'';const c=CAT[key];if(key==='timp')return'23″ to 32″';if(c.sz&&typeof c.sz==='string')return c.sz;if(c.tx)return'';const f=v=>ftin(v).replace(/ /g,'');return `${f(c.w)} × ${f(c.h)}`}
 function buildPalette(){
   let html='';
   for(const g of GROUPS){
@@ -730,15 +738,19 @@ function buildArcs(){
   if($('a-pod').checked){put('podium',cx,cy,0);put('cstand',cx,cy-2.1,0)}
   sel=new Set(ids);commit();renderItems();renderProps();renderPull();bootstrap.Modal.getOrCreateInstance($('m-arcs')).hide();hint('Added as a group. Drag to move it, double-click for one chair.')
 }
-function risSummary(){const n=+$('r-n').value||0,st=+$('r-steps').value,R0=+$('r-rad').value||16;let t=`${n} sections, about ${n*(st===3?12:16)} singers (four per step on each section).`;
-  if($('r-shape').value==='arc'&&n){const a=deg(2*Math.asin(Math.min(1,3/R0)))*n;t+=` The arc spans about ${Math.round(a)}°.`+(a>200?' That is very tight, so try a larger distance.':'')}$('r-sum').textContent=t}
-['r-n','r-steps','r-rad','r-shape'].forEach(id=>$(id).addEventListener('input',risSummary));
+const SIG_R=SIG.front/2/SIG.taper,SIG_TURN=2*Math.atan(SIG.taper); /* 13.5 ft and 18.9° per section */
+function risSummary(){const n=+$('r-n').value||0,st=+$('r-steps').value,arc=$('r-shape').value==='arc';
+  let t=`${n} sections hold about ${n*(st===3?12:17)} to ${n*(st===3?16:23)} singers (Wenger's figures).`;
+  if(arc&&n){t+=` The semicircle turns ${Math.round(deg(SIG_TURN)*n)}° in all.`+(n>9?' That is more than a full half circle, so split it into two groups.':'')}
+  $('r-rad').disabled=arc;$('r-radnote').textContent=arc?'Set by the riser taper: 13′6″.':'';if(arc)$('r-rad').value=13.5;
+  $('r-sum').textContent=t}
+['r-n','r-steps','r-shape'].forEach(id=>$(id).addEventListener('input',risSummary));
 function buildRisers(){
-  const n=Math.max(1,Math.min(16,+$('r-n').value||5)),st=+$('r-steps').value,R0=+$('r-rad').value||16,cx=+$('r-cx').value||0,cy=-(+$('r-cy').value||0);
+  const n=Math.max(1,Math.min(16,+$('r-n').value||5)),st=+$('r-steps').value,R0=+$('r-rad').value||13.5,cx=+$('r-cx').value||0,cy=-(+$('r-cy').value||0);
   const t=st===4?'riser4':'riser3',dep=st*1.5,g=S.ng++,ids=[];
-  if($('r-shape').value==='arc'){const a=2*Math.asin(Math.min(1,3/R0));const dc=R0*Math.cos(a/2)+dep/2;
-    for(let i=0;i<n;i++){const ph=(i-(n-1)/2)*a;const it=newItem(t,cx+dc*Math.sin(ph),cy-dc*Math.cos(ph),{r:normA(r2(deg(ph))),g});ids.push(it.id)}}
-  else{for(let i=0;i<n;i++){const it=newItem(t,cx+(i-(n-1)/2)*6,cy-R0-dep/2,{g});ids.push(it.id)}}
+  if($('r-shape').value==='arc'){const dc=SIG_R+dep/2;
+    for(let i=0;i<n;i++){const ph=(i-(n-1)/2)*SIG_TURN;const it=newItem(t,cx+dc*Math.sin(ph),cy-dc*Math.cos(ph),{r:normA(r2(deg(ph))),g});ids.push(it.id)}}
+  else{const bw=sigW(dep);for(let i=0;i<n;i++){const it=newItem(t,cx+(i-(n-1)/2)*bw,cy-R0-dep/2,{g});ids.push(it.id)}}
   sel=new Set(ids);commit();renderItems();renderProps();renderPull();bootstrap.Modal.getOrCreateInstance($('m-ris')).hide();hint('Risers added as a group.')
 }
 $('a-go').addEventListener('click',buildArcs);$('r-go').addEventListener('click',buildRisers);

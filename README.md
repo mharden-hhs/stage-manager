@@ -8,8 +8,8 @@ The whole app is `index.html`. To update it, replace that file and push.
 
 ## What it does
 - Stage 156 traced from the HMFH first floor plan: about 115 ft wall to wall, 42 ft deep, 64 ft proscenium opening, 7 ft apron. Check tight spots with a tape measure.
-- Equipment at real size: chairs, stands, stools, podium, risers (3 and 4 step), platforms, tables, marimba, xylophone, vibes, bells, chimes, timpani (20 to 32 inch), bass drum, snare, toms, drum set, cymbals, gong, congas, trap table, grand and upright piano, keyboard, harp, string bass, amps, marked areas and text notes.
-- Builders for band or orchestra rows (arcs or straight, with stands and seat labels) and choral riser arcs.
+- Equipment at real size: chairs, stands, stools, podium, Wenger Signature choral risers (3 and 4 step, tapered to the published spec), platforms, tables, marimba, xylophone, vibes, bells, chimes, timpani (20 to 32 inch), bass drum, snare, toms, drum set, cymbals, gong, congas, trap table, grand and upright piano, keyboard, harp, string bass, amps, marked areas and text notes.
+- Builders for band or orchestra rows (arcs or straight, with stands and seat labels) and choral riser semicircles that match Wenger's published Signature layouts.
 - Move, rotate, group, duplicate, undo, snap to grid, copy and paste.
 - Pull list of everything crew needs to bring out.
 - Saves in the browser as you work; named saves; download and open setup files (`.stage.json`).
