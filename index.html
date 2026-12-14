@@ -501,7 +501,7 @@ const CAT={
   xylo:{n:'Xylophone (3½ octave)',g:'Percussion',w:5.4,h:2.6,fs:.65,tag:'Xylo',sz:'5′5″ long, 2′7″ to 1′9″ deep',draw:()=>mallets(5.4,2.6,1.75,25)},
   vibes:{n:'Vibraphone (3 octave)',g:'Percussion',w:4.6,h:2.9,fs:.65,tag:'Vibes',sz:'4′7″ long, 2′11″ to 2′2″ deep',draw:()=>mallets(4.6,2.9,2.2,22)},
   /* KAT malletKAT 8.5: 4 octave (Grand) is 156 × 29 cm; each octave is about 39 cm */
-  mkat:{n:'malletKAT',g:'Percussion',fs:.42,oct:3,sz:'2, 3 or 4 octave, 1′ deep',tag:'malletKAT',draw:(it,w,h)=>R(-w/2,-h/2,w,h,'k',.06)+mallets(w-.2,h-.16,h-.16,(it.oct||3)*7)},
+  mkat:{n:'malletKAT',g:'Percussion',fs:.42,oct:4,sz:'2, 3 or 4 octave, 1′ deep',tag:'malletKAT',draw:(it,w,h)=>R(-w/2,-h/2,w,h,'k',.06)+mallets(w-.2,h-.16,h-.16,(it.oct||4)*7)},
   glock:{n:'Bells / glockenspiel',g:'Percussion',w:2.8,h:1.7,fs:.5,tag:'Bells',draw:()=>mallets(2.8,1.7,1.7,18)},
   chimes:{n:'Chimes',g:'Percussion',w:5,h:2,fs:.6,tag:'Chimes',draw:()=>{let s=R(-2.5,-1,5,2,'b',.1);for(let i=0;i<9;i++)s+=C(-2.05+i*.51,-.35,.16,'ln');for(let i=0;i<9;i++)s+=C(-2.05+i*.51,.35,.16,'ln');return s}},
   timp:{n:'Timpani',g:'Percussion',fs:.6,sz:29,tagf:it=>`${it.sz||29}″`,draw:(it,w)=>C(0,0,w/2,'b')+C(0,0,w/2-.18,'ln')},
@@ -533,7 +533,7 @@ const COLORS=['','#fde68a','#fecaca','#bfdbfe','#bbf7d0','#e9d5ff','#fed7aa','#f
 function dims(it){const c=CAT[it.t];
   if(c.rs)return{w:it.w||c.w,h:it.h||c.h};
   if(it.t==='timp'){const d=(it.sz||29)/12+.2;return{w:d,h:d}}
-  if(it.t==='mkat'){const o=it.oct||3;return{w:r2((o*39+.5)/30.48),h:.95}}
+  if(it.t==='mkat'){const o=it.oct||4;return{w:r2((o*39+.5)/30.48),h:.95}}
   if(c.tx){const fs=it.fs||1,lines=String(it.l||'Text').split('\n');const mx=Math.max(...lines.map(l=>l.length));return{w:Math.max(1,mx*fs*.56+.4),h:lines.length*fs*1.2+.3}}
   return{w:c.w,h:c.h};}
 
@@ -648,7 +648,7 @@ function moveEls(ids){for(const id of ids){const it=byId(id),el=Li.querySelector
 function renderAll(){renderStage();renderGrid();renderItems();applyView()}
 
 function newItem(t,x,y,extra={}){const c=CAT[t];const it={id:S.nid++,t,x:r2(x),y:r2(y),r:0,...extra};
-  if(c.rs&&!it.w){it.w=c.w;it.h=c.h}if(c.ht&&it.ht==null)it.ht=c.ht;if(t==='timp'&&!it.sz)it.sz=c.sz;if(t==='mkat'&&!it.oct)it.oct=3;if(c.tx&&!it.l)it.l='Text';
+  if(c.rs&&!it.w){it.w=c.w;it.h=c.h}if(c.ht&&it.ht==null)it.ht=c.ht;if(t==='timp'&&!it.sz)it.sz=c.sz;if(t==='mkat'&&!it.oct)it.oct=4;if(c.tx&&!it.l)it.l='Text';
   S.items.push(it);return it}
 const snapV=v=>UI.snap?Math.round(v/UI.grid)*UI.grid:v;
 function freeSpot(x,y){ /* step new things down and to the right so they don't land on top of each other */
@@ -774,7 +774,7 @@ function renderProps(){
     if(c.rs)extra+=`<div class="row g-2 mb-2"><div class="col"><label class="form-label" for="p-w">Width (ft)</label><input class="form-control form-control-sm" type="number" id="p-w" min="1" max="100" step="0.5" value="${it.w}"></div><div class="col"><label class="form-label" for="p-h">Depth (ft)</label><input class="form-control form-control-sm" type="number" id="p-h" min="1" max="60" step="0.5" value="${it.h}"></div></div>`;
     if(it.t==='platform')extra+=`<div class="mb-2"><label class="form-label" for="p-ht">Height</label><select class="form-select form-select-sm" id="p-ht">${['','8″','16″','24″','32″'].map(v=>`<option${(it.ht||'')===v?' selected':''} value="${v}">${v||'not shown'}</option>`).join('')}</select></div>`;
     if(it.t==='timp')extra+=`<div class="mb-2"><label class="form-label" for="p-sz">Drum size</label><select class="form-select form-select-sm" id="p-sz">${TIMP.map(v=>`<option${(it.sz||29)===v?' selected':''} value="${v}">${v}″</option>`).join('')}</select></div>`;
-    if(it.t==='mkat')extra+=`<div class="mb-2"><label class="form-label" for="p-oct">Size</label><select class="form-select form-select-sm" id="p-oct">${[[2,'2 octave (Express)'],[3,'3 octave (Pro)'],[4,'4 octave (Grand)']].map(([v,n])=>`<option${(it.oct||3)===v?' selected':''} value="${v}">${n}</option>`).join('')}</select></div>`;
+    if(it.t==='mkat')extra+=`<div class="mb-2"><label class="form-label" for="p-oct">Size</label><select class="form-select form-select-sm" id="p-oct">${[[2,'2 octave (Express)'],[3,'3 octave (Pro)'],[4,'4 octave (Grand)']].map(([v,n])=>`<option${(it.oct||4)===v?' selected':''} value="${v}">${n}</option>`).join('')}</select></div>`;
     if(c.tx)extra+=`<div class="mb-2"><label class="form-label" for="p-fs">Text size</label><select class="form-select form-select-sm" id="p-fs">${[[.6,'Small'],[1,'Medium'],[1.6,'Large'],[2.6,'Huge']].map(([v,n])=>`<option${(it.fs||1)===v?' selected':''} value="${v}">${n}</option>`).join('')}</select></div>`;
     el.innerHTML=`<div class="fw-bold">${esc(c.n)}${it.g?' <span class="badge text-bg-secondary fw-normal">in a group</span>':''}</div>
       <div class="meas mb-2">${c.tx?'':`${ftin(d.w)} × ${ftin(d.h)} · `}${where(it.x,it.y)}</div>
@@ -802,7 +802,7 @@ function renderProps(){
 
 /* ---------- pull list ---------- */
 function keyOf(it){const c=CAT[it.t];if(it.t==='text'||it.t==='area')return null;
-  if(it.t==='timp')return `Timpani ${it.sz||29}″`;if(it.t==='mkat')return `malletKAT, ${it.oct||3} octave`;if(it.t==='platform')return `Platform ${ftin(it.w)}×${ftin(it.h)}${it.ht?` (${it.ht} high)`:''}`;if(it.t==='table')return `Table ${ftin(it.w)}×${ftin(it.h)}`;return c.n}
+  if(it.t==='timp')return `Timpani ${it.sz||29}″`;if(it.t==='mkat')return `malletKAT, ${it.oct||4} octave`;if(it.t==='platform')return `Platform ${ftin(it.w)}×${ftin(it.h)}${it.ht?` (${it.ht} high)`:''}`;if(it.t==='table')return `Table ${ftin(it.w)}×${ftin(it.h)}`;return c.n}
 function countMap(items){const m=new Map();for(const it of items){const k=keyOf(it);if(k)m.set(k,(m.get(k)||0)+1)}return m}
 const ORDN=Object.keys(CAT).map(k=>CAT[k].n);
 const kIdx=k=>{const i=ORDN.findIndex(n=>k.startsWith(n));return i>=0?i:ORDN.findIndex(n=>k.startsWith(n.split(' ')[0]))};
