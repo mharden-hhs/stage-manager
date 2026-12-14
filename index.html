@@ -131,6 +131,7 @@ h1,h2,h3{font-family:var(--lato);font-weight:700;margin:0}
 .st-seat{fill:none;stroke:var(--soft);stroke-width:1px;vector-effect:non-scaling-stroke;opacity:.45}
 .st-door{fill:var(--floor);stroke:var(--wall);stroke-width:1px;vector-effect:non-scaling-stroke}
 .st-pil{fill:var(--wall)}
+.st-cyc{fill:none;stroke:#7c5cbf;stroke-width:.14;stroke-dasharray:.6 .25;opacity:.8}
 .st-lbl{fill:var(--soft);font-weight:900;letter-spacing:.12em}
 .st-lbl2{fill:var(--soft);font-weight:400}
 .g-min{stroke:var(--gridc);stroke-width:1px;vector-effect:non-scaling-stroke}
@@ -393,7 +394,7 @@ h1,h2,h3{font-family:var(--lato);font-weight:700;margin:0}
     <div class="col-sm-4 d-flex align-items-end"><div class="form-check"><input class="form-check-input" type="checkbox" id="o-col" checked><label class="form-check-label" for="o-col">Color chairs by section</label></div></div>
     <div class="col-sm-4"><label class="form-label" for="o-cy">Conductor (ft upstage of curtain line)</label><input class="form-control" type="number" id="o-cy" value="-4" min="-7" max="35" step="0.5"><div class="form-text">Negative puts the podium on the apron.</div></div>
     <div class="col-sm-4"><label class="form-label" for="o-cx">Off center (ft, + is stage left)</label><input class="form-control" type="number" id="o-cx" value="0" step="0.5"></div>
-    <div class="col-sm-4 d-flex align-items-end"><div class="form-check"><input class="form-check-input" type="checkbox" id="o-pod" checked><label class="form-check-label" for="o-pod">Add podium and conductor stand</label></div></div>
+    <div class="col-sm-4 d-flex flex-column justify-content-end"><div class="form-check"><input class="form-check-input" type="checkbox" id="o-fit" checked><label class="form-check-label" for="o-fit">Fit to the room's depth</label></div><div class="form-check"><input class="form-check-input" type="checkbox" id="o-pod" checked><label class="form-check-label" for="o-pod">Add podium and conductor stand</label></div></div>
     <div class="col-12"><div class="muted-note" id="o-sum"></div></div>
   </form></div>
   <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button type="button" class="btn btn-primary" id="o-go" style="background:var(--navy);border-color:var(--navy)">Add to stage</button></div>
@@ -487,6 +488,8 @@ const V={
   wx1:r2(-68.6*K),wx2:r2(46.5*K),back:r2(-42*K),
   bounds:{x1:-46,x2:31,y1:-28,y2:16}
 };
+/* cyclorama: hangs about 12 in. off the upstage wall, across the back wall */
+V.cyc={y:r2(V.back+1),x1:r2(-35*K),x2:r2(46.5*K)};
 V.floor=V.wall.concat([[V.pros[1],V.apron],[V.pros[0],V.apron]]);
 
 /* Rehearsal rooms, traced from the same plan at the true scale (14.3 px per ft on a 300 dpi render).
@@ -665,7 +668,8 @@ function stageMarkup(){
   const lx=r2((X1+p1)/2),rx=r2((X2+p2)/2),my=r2(B/2);
   s+=`<text class="st-lbl" x="${lx}" y="${my}" font-size="1.3" text-anchor="middle">STAGE RIGHT</text><text class="st-lbl2" x="${lx}" y="${r2(my+1.6)}" font-size=".8" text-anchor="middle">wing</text>`;
   s+=`<text class="st-lbl" x="${rx}" y="${my}" font-size=".9" text-anchor="middle">STAGE LEFT</text><text class="st-lbl2" x="${rx}" y="${r2(my+1.3)}" font-size=".75" text-anchor="middle">wing</text>`;
-  s+=`<text class="st-lbl" x="0" y="${r2(B+1.6)}" font-size="1.1" text-anchor="middle">UPSTAGE</text>`;
+  s+=`<path d="M${V.cyc.x1} ${V.cyc.y}H${V.cyc.x2}" class="st-cyc"/><text class="st-lbl2" x="${r2(V.cyc.x2-.8)}" y="${r2(V.cyc.y+.85)}" font-size=".7" text-anchor="end">cyc (12″ off wall)</text>`;
+  s+=`<text class="st-lbl" x="0" y="${r2(B+2.6)}" font-size="1.1" text-anchor="middle">UPSTAGE</text>`;
   s+=`<text class="st-lbl2" x="${r2(p2-.8)}" y="-.5" font-size=".7" text-anchor="end">main curtain line</text>`;
   s+=`<text class="st-lbl2" x="${r2(p2-.8)}" y="${r2(ay-.45)}" font-size=".7" text-anchor="end">apron edge</text>`;
   return s;
@@ -962,11 +966,11 @@ const OWEDGE=[['ol','Outside left','v1',10],['il','Inside left','v2',8],['ir','I
 $('o-tab').tBodies[0].innerHTML=OWEDGE.map(([k,n,d,p])=>`<tr><th scope="row" class="fw-normal">${n}</th><td><select class="form-select form-select-sm" id="o-s-${k}" aria-label="${n} section">${
   ['v1','v2','va','vc'].map(v=>`<option value="${v}"${v===d?' selected':''}>${OSEC[v].n}</option>`).join('')}<option value="">Empty</option></select></td><td><input class="form-control form-control-sm" type="number" id="o-n-${k}" value="${p}" min="0" max="40" aria-label="${n} players"></td></tr>`).join('');
 /* desk geometry per section: chair spacing inside a desk, room between desks, row depth, chair-to-stand */
-const ODIM=v=>v==='vc'?{cs:2.6,dg:.7,rg:4.75,sg:2.4}:{cs:1.9,dg:.5,rg:3.75,sg:STAND_GAP};
+const ODIM=(v,t=1)=>v==='vc'?{cs:2.6,dg:.7,rg:4.75*t,sg:2.4}:{cs:1.9,dg:.5,rg:3.75*t,sg:STAND_GAP};
 const OR1=6.5; /* podium to the front desks */
-function orchPlan(){
-  const span=rad(Math.max(120,Math.min(220,+$('o-span').value||180)));
-  const sec=OWEDGE.map(([k])=>{const v=$('o-s-'+k).value,n=v?Math.max(0,Math.min(40,+$('o-n-'+k).value||0)):0;return{k,v,n,d:ODIM(v)}});
+function orchPlan(o={}){
+  const span=rad(o.span||Math.max(120,Math.min(220,+$('o-span').value||180)));
+  const sec=OWEDGE.map(([k])=>{const v=$('o-s-'+k).value,n=v?Math.max(0,Math.min(40,+$('o-n-'+k).value||0)):0;return{k,v,n,d:ODIM(v,o.tight||1)}});
   /* fill one wedge front to back; rows hold as many desks as the arc length allows */
   const fill=(s,wa)=>{const rows=[];let left=Math.ceil(s.n/2),r=OR1;
     for(let g=0;left>0&&g<14;g++){const fit=Math.floor((r*wa+s.d.dg+s.d.cs-2.2)/(2*s.d.cs+s.d.dg)),k2=Math.min(fit,left);
@@ -984,9 +988,9 @@ function orchPlan(){
   const plan=sec.map((s,i)=>{const wa=span*best.w[i]/tw,a1=acc,a2=acc+wa;acc=a2;return{...s,a1,a2,rows:best.rows[i]}});
   return{plan,span}}
 /* lays the orchestra out as a list of parts, so the summary can measure it before anything is added */
-function orchLayout(){
-  const {plan}=orchPlan();const lab=$('o-lab').value,col=$('o-col').checked;
-  const cx=+$('o-cx').value||0,cy=-(+$('o-cy').value||0);const out=[];
+function orchLayout(o={}){
+  const {plan,span}=orchPlan(o);const lab=$('o-lab').value,col=$('o-col').checked;
+  const cx=+$('o-cx').value||0,cy=o.cy!=null?o.cy:-(+$('o-cy').value||0);const out=[];
   const put=(t,x,y,r,extra={})=>{const o={t,x,y,r,extra};out.push(o);return o};
   const polar=(r,a)=>[cx+r*Math.sin(a),cy-r*Math.cos(a)];
   const ex=(sec,desk)=>{const o={};if(col)o.c=OSEC[sec].c;if(lab==='desk'&&desk)o.l=`${OSEC[sec].a} ${desk}`;else if(lab!=='none')o.l=OSEC[sec].a;return o};
@@ -1006,28 +1010,54 @@ function orchLayout(){
     for(let i=0;i<nb;i+=2){const a=i+1<nb?a0+(i+.5)*st:a0+i*st,[x,y]=polar(rb-2.6,a);put('stand',x,y,deg(a))}}
   /* winds and brass: straight rows just behind the deepest string chair */
   const winds=$('o-winds').value.split(/[,\s]+/).map(v=>parseInt(v,10)).filter(v=>v>0&&v<40).slice(0,6);
-  let y=top-3.75;
-  winds.forEach((n,ri)=>{const sp=2.5,x0=cx-(n-1)*sp/2,sec=ri===0?'ww':'br';
+  const strTop=top,wg=4.25*(o.tight||1);let y=top-3.75,wx=0;
+  winds.forEach((n,ri)=>{const sp=2.5,x0=cx-(n-1)*sp/2,sec=ri===0?'ww':'br';wx=Math.max(wx,(n-1)*sp/2+1);
     for(let i=0;i<n;i++){put('chair',x0+i*sp,y,0,col?{c:OSEC[sec].c}:{});put('stand',x0+i*sp,y+STAND_GAP,0)}
-    top=Math.min(top,y);y-=4.25});
-  /* percussion behind everything */
-  const timp=$('o-timp').checked,perc=$('o-perc').checked;
-  if(timp||perc){const py=top-4;
+    top=Math.min(top,y);y-=wg});
+  const timp=$('o-timp').checked,perc=$('o-perc').checked;let side=false;
+  if((timp||perc)&&o.percSide&&winds.length){
+    /* to save depth: timpani off the conductor's-left end of the wind rows, percussion off the right end, if the strings leave room there */
+    const busy=out.filter(i=>i.t==='chair'||i.t==='bass'),clear=(x1,x2,y1,y2)=>!busy.some(i=>i.x>x1-1&&i.x<x2+1&&i.y>y1-1&&i.y<y2+1);
+    const yb=top+1,R=curRoom().bounds,tx=cx-wx-4.4,px=cx+wx+7.5;
+    const okT=!timp||(clear(tx-4.2,tx+4.2,yb-3.2,yb+2.2)&&tx-4.2>R.x1),okP=!perc||(clear(px-7,px+7,yb-3,yb+3)&&px+7<R.x2);
+    if(okT&&okP){side=true;
+      if(timp)for(const k of KITS.timpset.items)put(k.t,tx+k.x,yb+k.y,0,k.sz?{sz:k.sz}:{});
+      if(perc)put('area',px,yb,0,{w:14,h:6,l:'Percussion',...(col?{c:OSEC.pc.c}:{})});
+      top=Math.min(top-1,yb-3)}}
+  /* otherwise percussion goes behind everything */
+  if((timp||perc)&&!side){const py=top-4;
     if(timp)for(const k of KITS.timpset.items)put(k.t,cx-(perc?5:0)+k.x,py+k.y,0,k.sz?{sz:k.sz}:{});
     if(perc)put('area',cx+(timp?6:0),py,0,{w:14,h:6,l:'Percussion',...(col?{c:OSEC.pc.c}:{})});
     top=py-3}
+  if(!winds.length&&!(timp||perc))top=Math.min(top,strTop-1);
   if($('o-pod').checked){put('podium',cx,cy,0);put('cstand',cx,cy-2.1,0)}
-  return{out,top,cy,strings,desks,nb,wn:winds.reduce((a,b)=>a+b,0)}}
-function orchSummary(){const o=orchLayout(),R=curRoom();
-  let t=`${o.strings} strings at ${o.desks} desks, ${o.nb} basses, ${o.wn} winds and brass. The setup runs ${ftin(o.cy-o.top)} deep from the podium to the back of the percussion.`;
-  if(o.top<R.bounds.y1-.1)t+=` That is ${ftin(R.bounds.y1-o.top)} past the back wall. Try fewer wind rows, a wider string arc, or move the podium further downstage.`;
+  return{out,top,cy,strings,desks,nb,side,span:deg(span),wn:winds.reduce((a,b)=>a+b,0)}}
+/* Fit to the room: try one squeeze after another until everything clears the back wall.
+   Order: as set; percussion beside the winds; wider string arc; rows a little tighter; podium further downstage. */
+function orchFit(){
+  if(!$('o-fit').checked)return{L:orchLayout(),did:[]};
+  const R=curRoom(),wall=(R.id==='stage'?V.cyc.y:R.bounds.y1)+.5,span0=Math.max(120,Math.min(220,+$('o-span').value||180));
+  const cyMax=R.id==='stage'?V.apron-2:R.bounds.y2-3; /* podium no closer than 2 ft to the apron edge or 3 ft to the front wall */
+  const cy0=-(+$('o-cy').value||0);
+  const steps=[[{},''],[{percSide:1},'moved percussion beside the winds']];
+  for(const sp of [180,195,210])if(sp>span0)steps.push([{percSide:1,span:sp},`widened the string arc to ${sp}°`]);
+  steps.push([{percSide:1,span:Math.max(span0,210),tight:.92},'tightened the rows a little']);
+  if(cyMax>cy0+.4)steps.push([{percSide:1,span:Math.max(span0,210),tight:.92,cy:cyMax},'moved the podium downstage']);
+  let L,did=[];
+  for(const [o,why] of steps){L=orchLayout(o);if(why)did.push(why);if(L.top>=wall)break}
+  if(did.includes('moved percussion beside the winds')&&!L.side)did=did.filter(d=>d!=='moved percussion beside the winds');
+  return{L,did}}
+function orchSummary(){const {L:o,did}=orchFit(),R=curRoom(),st=R.id==='stage',lim=st?V.cyc.y:R.bounds.y1;
+  let t=`${o.strings} strings at ${o.desks} desks, ${o.nb} basses, ${o.wn} winds and brass. The setup runs ${ftin(o.cy-o.top)} deep from the podium to the back row.`;
+  if(did.length)t+=` To fit, the builder ${did.join(', ')}.`;
+  if(o.top<lim-.1)t+=` It still runs ${ftin(lim-o.top)} past the ${st?'cyc':'back wall'}. Try fewer wind rows or players, or put some sections in front of the curtain line.`;
   $('o-sum').textContent=t}
-['o-span','o-bass','o-winds','o-timp','o-perc','o-cy','o-lab'].forEach(id=>$(id).addEventListener('input',orchSummary));
+['o-span','o-bass','o-winds','o-timp','o-perc','o-cy','o-lab','o-fit'].forEach(id=>$(id).addEventListener('input',orchSummary));
 $('o-tab').addEventListener('input',orchSummary);
 function buildOrch(){
-  const {out}=orchLayout();const g=S.ng++;const ids=[];
+  const {L:{out},did}=orchFit();const g=S.ng++;const ids=[];
   for(const o of out){const it=newItem(o.t,o.x,o.y,{r:normA(r2(o.r)),g,...o.extra});ids.push(it.id)}
-  sel=new Set(ids);commit();renderItems();renderProps();renderPull();bootstrap.Modal.getOrCreateInstance($('m-orch')).hide();hint('Orchestra added as a group. Double-click to pick out one chair.')
+  sel=new Set(ids);commit();renderItems();renderProps();renderPull();bootstrap.Modal.getOrCreateInstance($('m-orch')).hide();hint(did.length?'Orchestra added. To fit, the builder '+did.join(', ')+'.':'Orchestra added as a group. Double-click to pick out one chair.')
 }
 $('o-go').addEventListener('click',buildOrch);
 $('a-go').addEventListener('click',buildArcs);$('r-go').addEventListener('click',buildRisers);
