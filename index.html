@@ -247,6 +247,7 @@ h1,h2,h3{font-family:var(--lato);font-weight:700;margin:0}
           <ul class="dropdown-menu">
             <li><button class="dropdown-item" data-act="arcs"><i class="fa-duotone fa-light fa-chair fa-fw ico" aria-hidden="true"></i>Band or orchestra rows…</button></li>
             <li><button class="dropdown-item" data-act="orch"><i class="fa-duotone fa-light fa-violin fa-fw ico" aria-hidden="true"></i>Orchestra seating…</button></li>
+            <li><button class="dropdown-item" data-act="choir"><i class="fa-duotone fa-light fa-people-group fa-fw ico" aria-hidden="true"></i>Seated choir…</button></li>
             <li><button class="dropdown-item" data-act="risers"><i class="fa-duotone fa-light fa-stairs fa-fw ico" aria-hidden="true"></i>Choral riser arc…</button></li>
           </ul>
         </li>
@@ -290,6 +291,7 @@ h1,h2,h3{font-family:var(--lato);font-weight:700;margin:0}
     <div class="pal-grp"><div class="pal-list">
       <button class="pal wide" data-act="arcs"><i class="fa-duotone fa-light fa-chair fa-fw ico" aria-hidden="true"></i><span>Band or orchestra rows<br><small>arcs or straight rows of chairs and stands</small></span></button>
       <button class="pal wide" data-act="orch"><i class="fa-duotone fa-light fa-violin fa-fw ico" aria-hidden="true"></i><span>Orchestra seating<br><small>string desks in four wedges, basses, winds, percussion</small></span></button>
+      <button class="pal wide" data-act="choir"><i class="fa-duotone fa-light fa-people-group fa-fw ico" aria-hidden="true"></i><span>Seated choir<br><small>rehearsal chairs by section, with aisles</small></span></button>
       <button class="pal wide" data-act="risers"><i class="fa-duotone fa-light fa-stairs fa-fw ico" aria-hidden="true"></i><span>Choral riser arc<br><small>Wenger Signature, 3 or 4 step</small></span></button>
     </div></div>
     <h2>Equipment <span class="text-body-secondary fw-normal text-lowercase" style="letter-spacing:0">· click or drag onto the stage</span></h2>
@@ -405,6 +407,31 @@ h1,h2,h3{font-family:var(--lato);font-weight:700;margin:0}
   <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button type="button" class="btn btn-primary" id="o-go" style="background:var(--navy);border-color:var(--navy)">Add to stage</button></div>
 </div></div></div>
 
+<!-- Seated choir builder -->
+<div class="modal fade" id="m-choir" tabindex="-1" aria-labelledby="m-choir-t" aria-hidden="true"><div class="modal-dialog modal-lg"><div class="modal-content">
+  <div class="modal-header"><h2 class="modal-title fs-5" id="m-choir-t">Seated choir</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+  <div class="modal-body"><form id="f-choir" class="row g-3">
+    <div class="col-sm-5"><label class="form-label" for="h-voicing">Sections</label><select class="form-select" id="h-voicing">
+      <option value="S1,S2,A1,A2">Treble: S1, S2, A1, A2</option><option value="S,A,T,B">SATB</option><option value="S1,S2,A">SSA</option><option value="S,A">SA</option><option value="T1,T2,B1,B2">TTBB</option><option value="S1,S2,A1,A2,T,B">SSAATB</option></select>
+      <div class="form-text">Pick a layout, then change names or numbers below. Left to right as the conductor sees it.</div></div>
+    <div class="col-sm-7"><div class="table-responsive"><table class="table table-sm align-middle mb-0" id="h-tab"><thead><tr><th scope="col">Section</th><th scope="col" style="width:7rem">Singers</th></tr></thead><tbody></tbody></table></div></div>
+    <div class="col-sm-4"><label class="form-label" for="h-sp">Chair to chair (ft)</label><input class="form-control" type="number" id="h-sp" value="2" min="1.75" max="4" step="0.25"><div class="form-text">Center to center. 2 ft leaves a little room between 20″ chairs.</div></div>
+    <div class="col-sm-4"><label class="form-label" for="h-gap">Row to row (ft)</label><input class="form-control" type="number" id="h-gap" value="3" min="2.5" max="6" step="0.25"><div class="form-text">3 ft fits a chair and knees, with no stands.</div></div>
+    <div class="col-sm-4"><label class="form-label" for="h-aisle">Aisle between sections (ft)</label><input class="form-control" type="number" id="h-aisle" value="2.5" min="0" max="6" step="0.5"></div>
+    <div class="col-sm-4"><label class="form-label" for="h-r1">Conductor to front row (ft)</label><input class="form-control" type="number" id="h-r1" value="7" min="4" max="20" step="0.5"></div>
+    <div class="col-sm-4"><label class="form-label" for="h-curve">Row curve</label><select class="form-select" id="h-curve"><option value="auto">Auto: least curve that seats everyone</option><option value="0">Deep arcs around the conductor</option><option value="10">Gentle arcs</option><option value="25">Shallow arcs</option><option value="200">Nearly straight rows</option></select></div>
+    <div class="col-sm-4"><label class="form-label" for="h-lab">Chair labels</label><select class="form-select" id="h-lab"><option value="sec">Section (S1, A2)</option><option value="num">Section and seat (S1 1, S1 2)</option><option value="none">None</option></select></div>
+    <div class="col-sm-4"><label class="form-label" for="h-cy">Conductor (ft upstage of the apron edge)</label><input class="form-control" type="number" id="h-cy" value="0" min="0" max="40" step="0.5"></div>
+    <div class="col-sm-4"><label class="form-label" for="h-cx">Off center (ft, + is stage left)</label><input class="form-control" type="number" id="h-cx" value="0" step="0.5"></div>
+    <div class="col-sm-4 d-flex flex-column justify-content-end">
+      <div class="form-check"><input class="form-check-input" type="checkbox" id="h-col" checked><label class="form-check-label" for="h-col">Color chairs by section</label></div>
+      <div class="form-check"><input class="form-check-input" type="checkbox" id="h-pod" checked><label class="form-check-label" for="h-pod">Podium and conductor stand</label></div>
+      <div class="form-check"><input class="form-check-input" type="checkbox" id="h-pno" checked><label class="form-check-label" for="h-pno">Piano beside the conductor</label></div></div>
+    <div class="col-12"><div class="muted-note" id="h-sum"></div></div>
+  </form></div>
+  <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button type="button" class="btn btn-primary" id="h-go" style="background:var(--navy);border-color:var(--navy)">Add to room</button></div>
+</div></div></div>
+
 <!-- Curtains -->
 <div class="modal fade" id="m-curt" tabindex="-1" aria-labelledby="m-curt-t" aria-hidden="true"><div class="modal-dialog"><div class="modal-content">
   <div class="modal-header"><h2 class="modal-title fs-5" id="m-curt-t">Stage curtains</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
@@ -450,7 +477,7 @@ h1,h2,h3{font-family:var(--lato);font-weight:700;margin:0}
     <p>The stage is drawn to scale from the Hanover High first floor plan, with the audience at the bottom. Every chair, riser and instrument is its real size, so what fits here should fit on the stage.</p>
     <ul>
       <li><b>Add equipment</b> by clicking it in the left panel (it lands in the middle of your view) or dragging it onto the stage.</li>
-      <li><b>Build a whole ensemble</b> with <b>Band or orchestra rows</b>, <b>Orchestra seating</b> or <b>Choral riser arc</b>. What they add is grouped, so it moves as one piece. Double-click to pick out a single chair.</li>
+      <li><b>Build a whole ensemble</b> with <b>Band or orchestra rows</b>, <b>Orchestra seating</b>, <b>Seated choir</b> or <b>Choral riser arc</b>. What they add is grouped, so it moves as one piece. Double-click to pick out a single chair.</li>
       <li><b>Select several</b> by dragging a box on empty stage, or Shift+click.</li>
       <li><b>Rotate</b> with the round handle (hold Shift for free rotation), the R key, or the boxes on the right.</li>
       <li><b>Pan</b> by holding Space and dragging, dragging with the middle mouse button, or dragging with one finger on a touch screen. <b>Zoom</b> with the mouse wheel, a pinch, or the + and − buttons.</li>
@@ -939,8 +966,9 @@ function builderLabels(){const st=curRoom().id==='stage';
   document.querySelector('label[for=a-cy]').textContent=st?'Conductor position (ft upstage of curtain line)':'Conductor (ft out from the front wall)';
   document.querySelector('label[for=o-cy]').textContent=st?'Podium (ft upstage of the apron edge)':'Conductor (ft out from the front wall)';
   $('o-cy-t').textContent=st?'0 puts the front of the podium at the edge of the stage.':'';
+  document.querySelector('label[for=h-cy]').textContent=st?'Conductor (ft upstage of the apron edge)':'Conductor (ft out from the front wall)';
   document.querySelector('label[for=r-cy]').textContent=st?'Conductor (ft upstage of curtain line)':'Conductor (ft out from the front wall)';
-  if(!st){for(const id of ['a-cy','r-cy','o-cy'])if(+$(id).value<3)$(id).value=3}}
+  if(!st){for(const id of ['a-cy','r-cy','o-cy','h-cy'])if(+$(id).value<3)$(id).value=3}}
 /* Parts box: one line per row. If everything was typed as one long list, it flows on through the rows in order. */
 function parseParts(rows){const lines=$('a-parts').value.replace(/\r/g,'').split(/\n|\|/).map(l=>l.split(/[,;\t]/).map(t=>t.trim()).filter((t,i,a)=>t||i<a.length-1));
   while(lines.length&&!lines[lines.length-1].some(Boolean))lines.pop();
@@ -1120,6 +1148,61 @@ function buildOrch(){
   sel=new Set(ids);commit();renderItems();renderProps();renderPull();bootstrap.Modal.getOrCreateInstance($('m-orch')).hide();hint(did.length?'Orchestra added. To fit, the builder '+did.join(', ')+'.':'Orchestra added as a group. Double-click to pick out one chair.')
 }
 $('o-go').addEventListener('click',buildOrch);
+/* Seated choir: chairs only, each section a wedge of arcs, aisles between sections, rows clipped to the floor and the cyc */
+const HCOL=['#fde68a','#fecaca','#bfdbfe','#bbf7d0','#e9d5ff','#fed7aa'];
+function choirRows(){const names=$('h-voicing').value.split(','),dflt=Math.round(140/names.length);
+  $('h-tab').tBodies[0].innerHTML=names.map((n,i)=>`<tr><td><input class="form-control form-control-sm" id="h-n${i}" value="${n}" aria-label="Section ${i+1} name"></td><td><input class="form-control form-control-sm" type="number" id="h-c${i}" value="${dflt}" min="0" max="200" aria-label="Section ${i+1} singers"></td></tr>`).join('');choirSummary()}
+$('h-voicing').addEventListener('change',choirRows);
+function choirLayout(){
+  const secs=[...$('h-tab').tBodies[0].rows].map((r,i)=>({name:$('h-n'+i).value.trim()||`Sec ${i+1}`,n:Math.max(0,Math.min(200,+$('h-c'+i).value||0)),c:HCOL[i%HCOL.length]})).filter(x=>x.n>0);
+  const sp=Math.max(1.75,+$('h-sp').value||2),gap=Math.max(2.5,+$('h-gap').value||3),aisle=Math.max(0,+$('h-aisle').value||0),r1=Math.max(4,+$('h-r1').value||7);
+  const span=rad(170),curve=$('h-curve').value;
+  const R=curRoom(),st=R.id==='stage',cx=+$('h-cx').value||0;
+  const cy=st?PODIUM_EDGE()-Math.max(0,+$('h-cy').value||0):-(+$('h-cy').value||0);
+  const P=st?V.floor:R.poly,back=st&&curt().cyc>0?cycY()+.5:-1e9;
+  const pno=$('h-pno').checked?{x:cx-(r1*.4+5),y:cy-1}:null; /* piano lies across, keyboard toward the singers, on the conductor's left */
+  const clearPno=(x,y)=>!pno||Math.abs(x-pno.x)>5.2||Math.abs(y-pno.y)>3.8;
+  const tryF=f=>{const cyc=cy+f;
+  const ok=(x,y)=>y-.95>=back&&clearPno(x,y)&&(!P||[[0,0],[.9,.95],[-.9,.95],[.9,-.95],[-.9,-.95]].every(([dx,dy])=>inPoly(x+dx,y+dy,P)));
+  const cache={};const range=r=>{const k=r.toFixed(2);if(cache[k])return cache[k];const s1=rad(.5);let L=0,Rr=0;
+    const s2=Math.min(s1,.25/r);if(ok(cx,cyc-r)){for(let a=s2;a<=span/2+1e-9;a+=s2){if(!ok(cx-r*Math.sin(a),cyc-r*Math.cos(a)))break;L=a}for(let a=s2;a<=span/2+1e-9;a+=s2){if(!ok(cx+r*Math.sin(a),cyc-r*Math.cos(a)))break;Rr=a}}
+    return cache[k]=[-L,Rr]};
+  /* each section gets a share of every row; shares start by head count and shift until the sections end about equally deep */
+  const fill=(s,f0,f1,first,last)=>{const rows=[];let left=s.n,r=r1+f;
+    for(let g=0;left>0&&g<30;g++){const [aL,aR]=range(r),a1=aL+f0*(aR-aL),a2=aL+f1*(aR-aL);
+      const L=r*(a2-a1)-(first?0:aisle/2)-(last?0:aisle/2)-1.67;const k=Math.min(left,L>=0?Math.floor(L/sp)+1:0);
+      if(k>0){rows.push({r,n:k,a1:a1+(first?0:aisle/2/r),a2:a2-(last?0:aisle/2/r)});left-=k}r+=gap}
+    return{rows,left}};
+  let w=secs.map(x=>x.n),best=null;
+  for(let it=0;it<80&&secs.length;it++){const tw=w.reduce((a,b)=>a+b,0);let acc=0;
+    const res=secs.map((x,i)=>{const f0=acc;acc+=w[i]/tw;return fill(x,f0,acc,i===0,i===secs.length-1)});
+    const ds=res.map(q=>q.left?1e6+q.left:(q.rows.length?q.rows[q.rows.length-1].r:0)),mx=Math.max(...ds);
+    if(!best||mx<best.mx-1e-9)best={mx,res};const i=ds.indexOf(mx);w[i]*=1.06}
+  return best&&{...best,f,cyc,missing:best.res.reduce((a,q)=>a+q.left,0)}};
+  let best=null;
+  if(curve==='auto'){for(const f of [0,6,12,20,30,45,70,110,200]){const b=tryF(f);if(b&&(!best||b.missing<best.missing))best=b;if(b&&!b.missing)break}}
+  else best=tryF(+curve);
+  const out=[],lab=$('h-lab').value,col=$('h-col').checked;let top=cy,placed=0,missing=0;
+  (best?best.res:[]).forEach((q,i)=>{const x=secs[i];let seat=1;missing+=q.left;
+    q.rows.forEach(row=>{const used=(row.n-1)*sp/row.r,mid=(row.a1+row.a2)/2;
+      for(let j=0;j<row.n;j++){const a=mid-used/2+j*sp/row.r,px=cx+row.r*Math.sin(a),py=best.cyc-row.r*Math.cos(a);
+        const ex={};if(col)ex.c=x.c;if(lab==='sec')ex.l=x.name;else if(lab==='num')ex.l=`${x.name} ${seat}`;
+        out.push({t:'chair',x:px,y:py,r:deg(a),extra:ex});seat++;placed++;top=Math.min(top,py-1)}})});
+  if($('h-pod').checked){out.push({t:'podium',x:cx,y:cy,r:0,extra:{}});out.push({t:'cstand',x:cx,y:cy-2.1,r:0,extra:{}})}
+  if(pno)out.push({t:'piano',x:pno.x,y:pno.y,r:-90,extra:{}});
+  return{out,top,placed,missing,secs,cy,rows:best?Math.max(0,...best.res.map(q=>q.rows.length)):0}}
+function choirSummary(){if(!$('h-tab').tBodies[0].rows.length)return;const L=choirLayout(),R=curRoom();
+  let t=`${L.placed} chairs in ${L.rows} rows, ${L.secs.map(x=>`${x.name} ${x.n}`).join(', ')}. The back row is about ${ftin(L.cy-L.top)} from the conductor.`;
+  if(L.missing)t+=` ${L.missing} singers don't fit in this ${R.id==='stage'?'stage space':'room'}. Try another row curve, a narrower aisle, tighter rows, or another room.`;
+  $('h-sum').textContent=t}
+$('f-choir').addEventListener('input',e=>{if(e.target.id!=='h-voicing')choirSummary()});
+function buildChoir(){const {out,missing}=choirLayout();if(!out.length)return;const g=S.ng++;const ids=[];
+  for(const o of out){const it=newItem(o.t,o.x,o.y,{r:normA(r2(o.r)),...(o.t==='piano'?{}:{g}),...o.extra});ids.push(it.id)}
+  sel=new Set(ids);commit();renderItems();renderProps();renderPull();bootstrap.Modal.getOrCreateInstance($('m-choir')).hide();
+  hint(missing?`Added. ${missing} singers didn't fit, so check the summary.`:'Choir added as a group. Double-click to pick out one chair.')}
+$('h-go').addEventListener('click',buildChoir);
+choirRows();
+
 $('c-go').addEventListener('click',()=>{const c={cyc:Math.max(0,Math.min(12,+$('c-cyc').value||0)),trav:$('c-travon').checked,travY:Math.max(1,Math.min(25,+$('c-trav').value||12))};
   S.curt=c;if($('c-def').checked)localStorage.setItem('stp-curt',JSON.stringify(c));commit();renderStage();bootstrap.Modal.getOrCreateInstance($('m-curt')).hide()});
 $('f-curt').addEventListener('submit',e=>{e.preventDefault();$('c-go').click()});
@@ -1221,7 +1304,7 @@ const ACT={
   all:()=>{sel=new Set(S.items.map(i=>i.id));renderItems();renderProps()},
   selgroup:()=>{const it=selItems()[0];if(it)selectIds(groupOf(it),false);renderItems();renderProps()},
   clear:async()=>{if(!S.items.length||!await dlg({title:'Clear the stage?',msg:'Remove everything from the stage? You can undo this.',ok:'Clear',danger:true}))return;S.items=[];sel.clear();commit();renderItems();renderProps();renderPull()},
-  arcs:()=>{builderLabels();arcSummary();modal('m-arcs').show()},risers:()=>{builderLabels();risSummary();modal('m-ris').show()},orch:()=>{builderLabels();orchSummary();modal('m-orch').show()},
+  arcs:()=>{builderLabels();arcSummary();modal('m-arcs').show()},risers:()=>{builderLabels();risSummary();modal('m-ris').show()},orch:()=>{builderLabels();orchSummary();modal('m-orch').show()},choir:()=>{builderLabels();choirSummary();modal('m-choir').show()},
   fit,zin:()=>{const r=svg.getBoundingClientRect();zoomAt(r.width/2,r.height/2,1.3)},zout:()=>{const r=svg.getBoundingClientRect();zoomAt(r.width/2,r.height/2,1/1.3)},
   theme:()=>{const r=document.documentElement;const cur=r.getAttribute('data-bs-theme');r.dataset.theme=cur==='dark'?'light':'dark';try{localStorage.setItem('stp-theme',r.dataset.theme)}catch(e){}},
   help:()=>modal('m-help').show(),
