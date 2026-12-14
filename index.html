@@ -464,10 +464,16 @@ V.floor=V.wall.concat([[V.pros[1],V.apron],[V.pros[0],V.apron]]);
 const R=(x,y,w,h,c,rx=0)=>`<rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}" rx="${rx}" class="${c}"/>`;
 const C=(x,y,r,c)=>`<circle cx="${r2(x)}" cy="${r2(y)}" r="${r2(r)}" class="${c}"/>`;
 const P=(d,c)=>`<path d="${d}" class="${c}"/>`;
-function mallets(w,h,rows=2){ /* keyboard percussion: naturals in front, accidentals behind */
-  let s=R(-w/2,-h/2,w,h,'b',.15);const n=Math.max(8,Math.round(w/.34));let d='';
-  for(let i=1;i<n;i++){const x=-w/2+i*w/n;d+=`M${r2(x)} ${r2(-h/2+.05)}V${r2(h/2-.05)}`}
-  return s+P(`M${-w/2} 0H${w/2}`,'ln')+P(d,'ln');
+/* Keyboard percussion, top view. The player stands upstage (-y) facing the audience, so the natural bars
+   are along the straight upstage edge and the accidentals are behind them toward the audience. The low end
+   (long bars, deep frame) is at the player's left (+x) and the frame tapers toward the high end. */
+function mallets(w,hLow,hHigh,naturals){
+  const y0=-hLow/2,dep=x=>hHigh+(hLow-hHigh)*(x+w/2)/w;
+  let s=`<polygon points="${r2(-w/2)},${r2(y0)} ${r2(w/2)},${r2(y0)} ${r2(w/2)},${r2(y0+hLow)} ${r2(-w/2)},${r2(y0+hHigh)}" class="b"/>`;
+  let d=`M${r2(-w/2)} ${r2(y0+hHigh*.55)}L${r2(w/2)} ${r2(y0+hLow*.55)}`;
+  for(let i=1;i<naturals;i++){const x=-w/2+i*w/naturals;const h=dep(x);d+=`M${r2(x)} ${r2(y0+.06)}V${r2(y0+h*.55)}`;
+    const oct=i%7;if(oct!==3&&oct!==0)d+=`M${r2(x)} ${r2(y0+h*.58)}V${r2(y0+h-.08)}`}
+  return s+P(d,'ln');
 }
 /* Wenger Signature choral riser: tapered section, 4'6" across the front, 18" deep steps with 8" rises,
    sides tapered 9.46° (1.5 ft wider for every 4.5 ft of depth) so sections butt together into a semicircle */
@@ -491,10 +497,10 @@ const CAT={
   piano:{n:'Grand piano',g:'Keyboards',w:5,h:8,fs:.8,tag:'Piano',draw:()=>P('M-2.5 2.6H2.5V1.4C2.5 -.4 .8 -.6 .5 -2C.2 -3.4 -.6 -4 -1.4 -4C-2.2 -4 -2.5 -3.4 -2.5 -2.6Z','b')+R(-2.35,1.95,4.7,.55,'b2',.05)+R(-1.4,3.05,2.8,.95,'b',.1)},
   upright:{n:'Upright piano',g:'Keyboards',w:5,h:3.8,fs:.7,tag:'Upright',draw:()=>R(-2.5,-1.9,5,2.1,'b',.1)+R(-2.3,.2,4.6,.45,'b2',.05)+R(-1.4,.95,2.8,.95,'b',.1)},
   keyboard:{n:'Keyboard on stand',g:'Keyboards',w:4.6,h:2.8,fs:.6,tag:'Keys',draw:()=>R(-2.3,-1.4,4.6,1.1,'b',.1)+R(-2.2,-.6,4.4,.3,'b2',.03)+R(-.7,.4,1.4,1,'b',.12)},
-  marimba:{n:'Marimba',g:'Percussion',w:8.5,h:3.2,fs:.75,tag:'Marimba',draw:()=>mallets(8.5,3.2)},
-  xylo:{n:'Xylophone',g:'Percussion',w:5.5,h:2.6,fs:.65,tag:'Xylo',draw:()=>mallets(5.5,2.6)},
-  vibes:{n:'Vibraphone',g:'Percussion',w:4.6,h:2.9,fs:.65,tag:'Vibes',draw:()=>mallets(4.6,2.9)},
-  glock:{n:'Bells / glockenspiel',g:'Percussion',w:2.8,h:1.7,fs:.5,tag:'Bells',draw:()=>mallets(2.8,1.7)},
+  marimba:{n:'Marimba (5 octave)',g:'Percussion',w:8.4,h:3.3,fs:.75,tag:'Marimba',sz:'8′5″ long, 3′4″ to 2′ deep',draw:()=>mallets(8.4,3.3,2,36)},
+  xylo:{n:'Xylophone (3½ octave)',g:'Percussion',w:5.4,h:2.6,fs:.65,tag:'Xylo',sz:'5′5″ long, 2′7″ to 1′9″ deep',draw:()=>mallets(5.4,2.6,1.75,25)},
+  vibes:{n:'Vibraphone (3 octave)',g:'Percussion',w:4.6,h:2.9,fs:.65,tag:'Vibes',sz:'4′7″ long, 2′11″ to 2′2″ deep',draw:()=>mallets(4.6,2.9,2.2,22)},
+  glock:{n:'Bells / glockenspiel',g:'Percussion',w:2.8,h:1.7,fs:.5,tag:'Bells',draw:()=>mallets(2.8,1.7,1.7,18)},
   chimes:{n:'Chimes',g:'Percussion',w:5,h:2,fs:.6,tag:'Chimes',draw:()=>{let s=R(-2.5,-1,5,2,'b',.1);for(let i=0;i<9;i++)s+=C(-2.05+i*.51,-.35,.16,'ln');for(let i=0;i<9;i++)s+=C(-2.05+i*.51,.35,.16,'ln');return s}},
   timp:{n:'Timpani',g:'Percussion',fs:.6,sz:29,tagf:it=>`${it.sz||29}″`,draw:(it,w)=>C(0,0,w/2,'b')+C(0,0,w/2-.18,'ln')},
   bassdrum:{n:'Concert bass drum',g:'Percussion',w:3.3,h:2,fs:.55,tag:'Bass dr.',draw:()=>R(-1.65,-1,3.3,2,'b',.15)+P('M-1.35 -1V1M1.35 -1V1','ln')},
