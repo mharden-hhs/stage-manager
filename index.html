@@ -196,7 +196,7 @@ h1,h2,h3{font-family:var(--lato);font-weight:700;margin:0}
 <header class="sp-banner py-2">
   <div class="container-fluid px-3 d-flex align-items-center">
     <span class="sp-logo" aria-hidden="true"><i class="fa-duotone fa-solid fa-masks-theater"></i></span>
-    <h1 class="mb-0">Stage Manager <span class="sub d-none d-sm-inline">· Hanover High School Auditorium</span></h1>
+    <h1 class="mb-0">Stage Manager <span class="sub d-none d-sm-inline">· Hanover High School</span></h1>
   </div>
 </header>
 <nav class="navbar navbar-expand-lg navbar-dark sp-nav" aria-label="Menu">
@@ -278,7 +278,7 @@ h1,h2,h3{font-family:var(--lato);font-weight:700;margin:0}
   </div>
 </nav>
 
-<div class="print-only" id="print-head"><div><h2 id="ph-title"></h2><div id="ph-sub"></div></div><div>Hanover High School Auditorium · Stage 156 · audience at bottom</div></div>
+<div class="print-only" id="print-head"><div><h2 id="ph-title"></h2><div id="ph-sub"></div></div><div id="ph-room">Hanover High School · Auditorium stage (156) · audience at bottom</div></div>
 
 <main id="work">
   <aside class="side" id="pal-side" aria-label="Equipment">
@@ -293,6 +293,8 @@ h1,h2,h3{font-family:var(--lato);font-weight:700;margin:0}
 
   <div id="mid">
   <nav id="scenebar" aria-label="Scenes">
+    <label class="lbl" for="roomsel">Room</label>
+    <select id="roomsel" class="form-select form-select-sm w-auto me-2" aria-label="Room for this scene"></select>
     <span class="lbl">Scenes</span>
     <div id="scenes" class="d-flex flex-wrap gap-1"></div>
     <div class="dropdown">
@@ -461,6 +463,23 @@ const V={
 };
 V.floor=V.wall.concat([[V.pros[1],V.apron],[V.pros[0],V.apron]]);
 
+/* Rehearsal rooms, traced from the same plan at the true scale (14.3 px per ft on a 300 dpi render).
+   Traced in feet from each crop's corner, then shifted so (0,0) is the middle of the room's "front" wall,
+   the wall the band and riser builders put the conductor against. Negative y runs into the room. */
+function mkRoom(id,name,poly,fx,fy,extra=[]){
+  const P=poly.map(([x,y])=>[r2(x-fx),r2(y-fy)]),xs=P.map(p=>p[0]),ys=P.map(p=>p[1]);
+  return{id,name,poly:P,extra:extra.map(e=>({...e,x:r2(e.x-fx),y:r2(e.y-fy)})),bounds:{x1:Math.min(...xs),x2:Math.max(...xs),y1:Math.min(...ys),y2:Math.max(...ys)}}}
+const ROOMS={
+  stage:{id:'stage',name:'Auditorium stage (156)',bounds:{x1:V.wx1,x2:V.wx2,y1:V.back,y2:V.apron}},
+  band:mkRoom('band','Band room (148)',[[11.5,2.5],[45.5,2.5],[45.5,57.3],[37,57.3],[37,59.5],[3.8,59.5],[3.8,22]],24.65,59.5),
+  choral:mkRoom('choral','Choral room (147)',[[2.8,12.8],[59.5,12.8],[45.8,48.3],[20,48.3],[2.8,18]],32.9,48.3),
+  gym:mkRoom('gym','Gymnasium',[[4.3,3.5],[117.3,3.5],[117.3,103.5],[4.3,103.5]],60.8,87.5,
+    [{x:22.5,y:3.5,w:78,h:16.5,l:'Bleachers (when pulled out)'},{x:22.5,y:87.5,w:78,h:16,l:'Bleachers (when pulled out)'}]),
+  mpr:mkRoom('mpr','Multi-Purpose Room',[[3,2.8],[55.5,2.8],[62,14],[62,38],[60,38],[60,46.2],[3,46.2],[3,39.7],[6.3,39.7],[6.3,28.5],[3,28.5]],32.5,46.2),
+};
+const roomOf=sc=>ROOMS[(sc||S.scenes[S.cur]).room]||ROOMS.stage;
+const curRoom=()=>roomOf();
+
 /* ---------- equipment catalog: sizes in feet, drawn centered, front (+y) faces the audience at rotation 0 ---------- */
 const R=(x,y,w,h,c,rx=0)=>`<rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}" rx="${rx}" class="${c}"/>`;
 const C=(x,y,r,c)=>`<circle cx="${r2(x)}" cy="${r2(y)}" r="${r2(r)}" class="${c}"/>`;
@@ -552,13 +571,13 @@ function dims(it){const c=CAT[it.t];
   return{w:c.w,h:c.h};}
 
 /* ---------- state ---------- */
-const blankScene=(name='Scene 1')=>({name,notes:'',items:[]});
+const blankScene=(name='Scene 1',room)=>({name,notes:'',items:[],...(room&&room!=='stage'?{room}:{})});
 const blank=()=>({v:2,title:'',date:'',notes:'',scenes:[blankScene()],cur:0,nid:1,ng:1});
 /* S.items always means the current scene's items; it is not saved on its own */
 function attach(s){Object.defineProperty(s,'items',{get(){return this.scenes[this.cur].items},set(v){this.scenes[this.cur].items=v},enumerable:false,configurable:true});return s}
 function normalize(st){st={...st};delete st.app;
   if(!Array.isArray(st.scenes)||!st.scenes.length)st.scenes=[{name:'Scene 1',notes:'',items:Array.isArray(st.items)?st.items:[]}];
-  delete st.items;st.scenes=st.scenes.map((c,i)=>({name:String(c.name||`Scene ${i+1}`),notes:String(c.notes||''),items:(Array.isArray(c.items)?c.items:[]).filter(i=>CAT[i.t])}));
+  delete st.items;st.scenes=st.scenes.map((c,i)=>({name:String(c.name||`Scene ${i+1}`),notes:String(c.notes||''),...(ROOMS[c.room]&&c.room!=='stage'?{room:c.room}:{}),items:(Array.isArray(c.items)?c.items:[]).filter(i=>CAT[i.t])}));
   const all=st.scenes.flatMap(c=>c.items);
   const out=attach({...blank(),...st});out.cur=Math.max(0,Math.min(out.scenes.length-1,+out.cur||0));
   out.nid=Math.max(out.nid||1,...all.map(i=>i.id+1),1);out.ng=Math.max(out.ng||1,...all.map(i=>(i.g||0)+1),1);return out}
@@ -573,7 +592,7 @@ const byId=id=>S.items.find(i=>i.id===id);
 function snapshot(){return JSON.stringify(S)}
 function commit(){hist=hist.slice(0,hi+1);hist.push(snapshot());if(hist.length>150)hist.shift();hi=hist.length-1;persist();updUndo()}
 function persist(){try{localStorage.setItem('stp-current',JSON.stringify({S,curName}))}catch(e){}}
-function restore(i){S=attach(JSON.parse(hist[i]));sel=new Set([...sel].filter(id=>byId(id)));renderScenes();renderItems();renderProps();renderPull();persist();updUndo()}
+function restore(i){S=attach(JSON.parse(hist[i]));renderStage();renderGrid();sel=new Set([...sel].filter(id=>byId(id)));renderScenes();renderItems();renderProps();renderPull();persist();updUndo()}
 function undo(){if(hi>0){hi--;restore(hi)}}
 function redo(){if(hi<hist.length-1){hi++;restore(hi)}}
 function updUndo(){document.querySelectorAll('[data-act=undo]').forEach(b=>b.disabled=hi<=0);document.querySelectorAll('[data-act=redo]').forEach(b=>b.disabled=hi>=hist.length-1)}
@@ -582,22 +601,21 @@ function updUndo(){document.querySelectorAll('[data-act=undo]').forEach(b=>b.dis
 const svg=$('cv'),Ls=$('L-stage'),Lg=$('L-grid'),Li=$('L-items'),Lo=$('L-over');
 function applyView(){const r=svg.getBoundingClientRect();if(!r.width)return;svg.setAttribute('viewBox',`${view.x} ${view.y} ${r.width/view.s} ${r.height/view.s}`);status()}
 function toW(e){const r=svg.getBoundingClientRect();return{x:view.x+(e.clientX-r.left)/view.s,y:view.y+(e.clientY-r.top)/view.s}}
-function fit(){const r=svg.getBoundingClientRect();if(!r.width)return;const b={x1:-47.5,x2:30,y1:-27.5,y2:UI.showHouse?14.5:5.5};
-  for(const it of S.items){b.x1=Math.min(b.x1,it.x-4);b.x2=Math.max(b.x2,it.x+4);b.y1=Math.min(b.y1,it.y-4);b.y2=Math.max(b.y2,it.y+4)}
+function fit(){const r=svg.getBoundingClientRect();if(!r.width)return;const b=stageBox(S.items,curRoom(),1);
   const bw=b.x2-b.x1,bh=b.y2-b.y1;view.s=Math.min(r.width/bw,r.height/bh)*.97;
   view.x=(b.x1+b.x2)/2-r.width/view.s/2;view.y=(b.y1+b.y2)/2-r.height/view.s/2;renderAll()}
 function zoomAt(sx,sy,f){const r=svg.getBoundingClientRect();const wx=view.x+sx/view.s,wy=view.y+sy/view.s;
   const ns=Math.min(90,Math.max(2,view.s*f));if(ns===view.s)return;view.s=ns;view.x=wx-sx/ns;view.y=wy-sy/ns;renderGrid();renderItems();applyView()}
 
 function ftin(v){const a=Math.abs(v);let f=Math.floor(a),i=Math.round((a-f)*12);if(i===12){f++;i=0}return i?`${f}′ ${i}″`:`${f}′`}
-function where(x,y){const sx=Math.abs(x)<.05?'center':`${ftin(x)} ${x<0?'SR':'SL'}`;const sy=Math.abs(y)<.05?'on curtain line':`${ftin(y)} ${y<0?'US':'DS'}`;return `${sx} · ${sy}`}
+function where(x,y){const st=curRoom().id==='stage';const sx=Math.abs(x)<.05?'center':`${ftin(x)} ${st?(x<0?'SR':'SL'):(x<0?'left':'right')}`;const sy=Math.abs(y)<.05?(st?'on curtain line':'at front wall'):st?`${ftin(y)} ${y<0?'US':'DS'}`:`${ftin(y)} ${y<0?'from front wall':'outside'}`;return `${sx} · ${sy}`}
 let lastPtr=null;
 function status(){let s=`Zoom ${Math.round(view.s*10)}%`;if(lastPtr)s=where(lastPtr.x,lastPtr.y)+'  ·  '+s;if(sel.size===1){const it=byId([...sel][0]);if(it)s=`${CAT[it.t].n}: ${where(it.x,it.y)}  ·  `+`Zoom ${Math.round(view.s*10)}%`}else if(sel.size>1)s=`${sel.size} selected  ·  `+s;$('status').textContent=s}
 let hintT;function hint(t){const h=$('hint');h.textContent=t;h.classList.add('show');clearTimeout(hintT);hintT=setTimeout(()=>h.classList.remove('show'),1800)}
 
 /* ---------- static drawing ---------- */
 const pts=a=>a.map(p=>p.join(',')).join(' ');
-function renderStage(){
+function stageMarkup(){
   const [p1,p2]=V.pros,ay=V.apron,X1=V.wx1,X2=V.wx2,B=V.back;let s='';
   s+=`<polygon class="st-floor" points="${pts(V.floor)}"/>`;
   s+=`<rect class="st-apron" x="${p1}" y="0" width="${r2(p2-p1)}" height="${ay}"/>`;
@@ -624,17 +642,28 @@ function renderStage(){
   s+=`<text class="st-lbl" x="0" y="${r2(B+1.6)}" font-size="1.1" text-anchor="middle">UPSTAGE</text>`;
   s+=`<text class="st-lbl2" x="${r2(p2-.8)}" y="-.5" font-size=".7" text-anchor="end">main curtain line</text>`;
   s+=`<text class="st-lbl2" x="${r2(p2-.8)}" y="${r2(ay-.45)}" font-size=".7" text-anchor="end">apron edge</text>`;
-  Ls.innerHTML=s;
+  return s;
 }
-function renderGrid(){
-  if(!UI.showGrid){Lg.innerHTML='';return}
-  const b=V.bounds,g=UI.grid,minor=view.s*g>=7?g:(view.s>=6?1:5);let dm='',dM='',t='';
+function roomMarkup(R){
+  if(R.id==='stage')return stageMarkup();
+  const b=R.bounds,cx=(b.x1+b.x2)/2;let s=`<polygon class="st-floor" points="${pts(R.poly)}"/>`;
+  for(const e of R.extra)s+=`<rect class="st-wing" x="${e.x}" y="${e.y}" width="${e.w}" height="${e.h}" stroke-dasharray="4 4"/><text class="st-lbl2" x="${r2(e.x+e.w/2)}" y="${r2(e.y+e.h/2+.4)}" font-size="1.2" text-anchor="middle">${e.l}</text>`;
+  s+=`<polygon class="st-wall" points="${pts(R.poly)}"/>`;
+  s+=`<text class="st-lbl" x="${r2(cx)}" y="${r2(b.y1+2.6)}" font-size="1.5" text-anchor="middle">${esc(R.name.toUpperCase())}</text>`;
+  s+=`<text class="st-lbl2" x="0" y="-.6" font-size=".8" text-anchor="middle">front (where the builders put the conductor)</text>`;
+  return s;
+}
+function renderStage(){Ls.innerHTML=roomMarkup(curRoom())}
+function renderGrid(){Lg.innerHTML=gridMarkup(curRoom())}
+function gridMarkup(R){
+  if(!UI.showGrid)return'';
+  const st=R.id==='stage',rb=R.bounds,b=st?V.bounds:{x1:rb.x1-2,x2:rb.x2+2,y1:rb.y1-2,y2:rb.y2+2},g=UI.grid,minor=view.s*g>=7?g:(view.s>=6?1:5);let dm='',dM='',t='';
   for(let x=Math.ceil(b.x1/minor)*minor;x<=b.x2;x+=minor){x=r2(x);(Math.abs(x%5)<1e-6?(dM+=`M${x} ${b.y1}V${b.y2}`):(dm+=`M${x} ${b.y1}V${b.y2}`))}
   for(let y=Math.ceil(b.y1/minor)*minor;y<=b.y2;y+=minor){y=r2(y);(Math.abs(y%5)<1e-6?(dM+=`M${b.x1} ${y}H${b.x2}`):(dm+=`M${b.x1} ${y}H${b.x2}`))}
-  for(let x=-40;x<=25;x+=10)if(x)t+=`<text class="g-num" x="${x}" y="${r2(V.back-.6)}" text-anchor="middle">${Math.abs(x)}′ ${x<0?'SR':'SL'}</text>`;
-  t+=`<text class="g-num" x="0" y="${r2(V.back-.6)}" text-anchor="middle">center</text>`;
-  for(let y=-25;y<=15;y+=5)if(y)t+=`<text class="g-num" x="${r2(V.wx1-.6)}" y="${y+.3}" text-anchor="end">${Math.abs(y)}′ ${y<0?'US':'DS'}</text>`;
-  Lg.innerHTML=`<path class="g-min" d="${dm}"/><path class="g-maj" d="${dM}"/>`+t+`<path class="st-dash" d="M0 ${V.back}V${V.apron}" opacity=".35"/>`;
+  const top=r2(rb.y1-.6),left=r2(rb.x1-.6);
+  for(let x=Math.ceil(rb.x1/10)*10;x<=rb.x2;x+=10)t+=`<text class="g-num" x="${x}" y="${top}" text-anchor="middle">${x?`${Math.abs(x)}′ ${st?(x<0?'SR':'SL'):(x<0?'left':'right')}`:'center'}</text>`;
+  for(let y=Math.ceil(rb.y1/5)*5;y<=(st?15:rb.y2);y+=5)if(y)t+=`<text class="g-num" x="${left}" y="${y+.3}" text-anchor="end">${Math.abs(y)}′ ${st?(y<0?'US':'DS'):(y<0?'back':'out')}</text>`;
+  return `<path class="g-min" d="${dm}"/><path class="g-maj" d="${dM}"/>`+t+`<path class="st-dash" d="M0 ${rb.y1}V${st?V.apron:0}" opacity=".35"/>`;
 }
 
 /* ---------- items ---------- */
@@ -655,7 +684,7 @@ function renderItems(){
   /* draw big things first so chairs and stands sit on top of risers and platforms */
   const order=it=>({area:0,platform:1,riser3:1,riser4:1,table:2}[it.t]??3);
   Li.innerHTML=[...S.items].sort((a,b)=>order(a)-order(b)).map(it=>itemSVG(it)).join('');
-  const prev=S.cur>0&&UI.showGhost?S.scenes[S.cur-1].items:[];$('ghost-g').innerHTML=itemsMarkup(prev);status()}
+  const prev=S.cur>0&&UI.showGhost&&roomOf(S.scenes[S.cur-1]).id===curRoom().id?S.scenes[S.cur-1].items:[];$('ghost-g').innerHTML=itemsMarkup(prev);status()}
 const ORDER={area:0,platform:1,riser3:1,riser4:1,table:2};
 function itemsMarkup(items){return [...items].sort((a,b)=>(ORDER[a.t]??3)-(ORDER[b.t]??3)).map(it=>itemSVG(it,true)).join('')}
 function moveEls(ids){for(const id of ids){const it=byId(id),el=Li.querySelector(`[data-id="${id}"]`);if(it&&el){el.setAttribute('transform',`translate(${r2(it.x)} ${r2(it.y)})`);el.firstChild.setAttribute('transform',`rotate(${r2(it.r||0)})`)}}status()}
@@ -674,7 +703,7 @@ function addAt(key,x,y,exact){
   sel=new Set(ids);commit();renderItems();renderProps();renderPull();
 }
 function viewCenter(){const r=svg.getBoundingClientRect();let x=view.x+r.width/view.s/2,y=view.y+r.height/view.s/2;
-  x=Math.max(-40,Math.min(27,x));y=Math.max(-24,Math.min(3,y));return{x,y}}
+  const rb=curRoom().bounds;x=Math.max(rb.x1+2,Math.min(rb.x2-2,x));y=Math.max(rb.y1+2,Math.min(Math.min(rb.y2,0)-1,y));return{x,y}}
 
 /* ---------- palette ---------- */
 function preview(key){
@@ -838,7 +867,9 @@ function chgHTML(c,tag='li',wrap='ul'){const L=(cls,t,rows)=>rows.length?`<h3 cl
   return L('strike','Strike (take off)',c.strike)+L('bring','Bring on',c.bring)+L('move','Move or re-set',c.move)}
 function renderChg(){const el=$('chg');
   if(S.cur===0){el.innerHTML=`<p class="muted-note mb-0">${S.scenes.length>1?'This is the opening scene, so everything here is set before the show.':'Add a scene above the stage to plan the change to the next group.'}</p>`;$('print-chg').innerHTML='';return}
-  const prev=S.scenes[S.cur-1],c=setChange(prev.items,S.items);const any=c.strike.length||c.bring.length||c.move.length;
+  const prev=S.scenes[S.cur-1];
+  if(roomOf(prev).id!==curRoom().id){el.innerHTML=`<p class="muted-note mb-0">This scene is in the <b>${esc(curRoom().name)}</b>, and the one before it is in the ${esc(roomOf(prev).name)}, so everything in the pull list is a separate setup.</p>`;$('print-chg').innerHTML='';return}
+  const c=setChange(prev.items,S.items);const any=c.strike.length||c.bring.length||c.move.length;
   el.innerHTML=`<div class="muted-note mb-1">From <b>${esc(prev.name)}</b> to <b>${esc(S.scenes[S.cur].name)}</b></div>`+(any?chgHTML(c):'<p class="muted-note mb-0">Nothing changes.</p>')+(c.stay?`<div class="muted-note mt-2">${c.stay} item${c.stay>1?'s':''} stay exactly where ${c.stay>1?'they are':'it is'}.</div>`:'');
   $('print-chg').innerHTML=any?`<b>Set change from ${esc(prev.name)}</b>`+chgHTML(c,'div','div').replace(/<h3[^>]*>/g,'<i>').replace(/<\/h3>/g,'</i>'):'';}
 function renderPull(){renderChg();const show=UI.pull==='show'&&S.scenes.length>1;const rows=show?showRows():pullRows();
@@ -850,6 +881,10 @@ function renderPull(){renderChg();const show=UI.pull==='show'&&S.scenes.length>1
   $('pull').innerHTML=html;$('print-pull').innerHTML=rows.length?`<b>Pull list</b>`+rows.map(([k,n])=>`<div><span>${esc(k)}</span><span>${n}</span></div>`).join(''):'';}
 
 /* ---------- builders ---------- */
+function builderLabels(){const st=curRoom().id==='stage';
+  document.querySelector('label[for=a-cy]').textContent=st?'Conductor position (ft upstage of curtain line)':'Conductor (ft out from the front wall)';
+  document.querySelector('label[for=r-cy]').textContent=st?'Conductor (ft upstage of curtain line)':'Conductor (ft out from the front wall)';
+  if(!st){for(const id of ['a-cy','r-cy'])if(+$(id).value<3)$(id).value=3}}
 function arcSummary(){const rows=parseRows();const n=rows.reduce((a,b)=>a+b,0);const st=$('a-stand').value;const ns=st==='each'?n:st==='share'?rows.reduce((a,b)=>a+Math.ceil(b/2),0):0;
   $('a-sum').textContent=rows.length?`${rows.length} rows · ${n} chairs · ${ns} stands. The back row sits about ${ftin(+$('a-r1').value+(rows.length-1)*+$('a-gap').value)} from the conductor.`:'Enter how many chairs go in each row.'}
 const parseRows=()=>$('a-rows').value.split(/[,\s]+/).map(v=>parseInt(v,10)).filter(v=>v>0&&v<80).slice(0,15);
@@ -928,13 +963,15 @@ $('m-det').addEventListener('hidden.bs.modal',()=>{const t=$('d-title').value.tr
 
 /* ---------- scenes ---------- */
 function renderScenes(){
+  $('roomsel').innerHTML=Object.values(ROOMS).map(r=>`<option value="${r.id}"${r.id===curRoom().id?' selected':''}>${esc(r.name)}</option>`).join('');
   $('scenes').innerHTML=S.scenes.map((c,i)=>`<button class="scn${i===S.cur?' on':''}" data-scene="${i}" aria-current="${i===S.cur}" title="Double-click to rename">${`<span class="n">${i+1}</span>`}${esc(c.name)}</button>`).join('');
   $('scenes').querySelectorAll('[data-scene]').forEach(b=>{b.addEventListener('click',()=>goScene(+b.dataset.scene));b.addEventListener('dblclick',()=>ACT.scnEdit())});
   document.querySelectorAll('[data-act=scnLeft]').forEach(b=>b.disabled=S.cur===0);document.querySelectorAll('[data-act=scnRight]').forEach(b=>b.disabled=S.cur===S.scenes.length-1);
   document.querySelectorAll('[data-act=scnDel]').forEach(b=>b.disabled=S.scenes.length<2);showTitle();
 }
-function goScene(i){if(i===S.cur||i<0||i>=S.scenes.length)return;S.cur=i;sel.clear();persist();renderScenes();renderItems();renderProps();renderPull()}
-function addScene(copy){const src=S.scenes[S.cur];const name=`Scene ${S.scenes.length+1}`;const sc=blankScene(name);
+function goScene(i){if(i===S.cur||i<0||i>=S.scenes.length)return;const r0=curRoom().id;S.cur=i;sel.clear();persist();renderScenes();renderProps();renderPull();if(curRoom().id!==r0){renderStage();fit()}else renderItems()}
+$('roomsel').addEventListener('change',e=>{const sc=S.scenes[S.cur];if(sc.items.length)hint('Everything stays at the same distance from the front wall. Move it into place.');sc.room=e.target.value;if(sc.room==='stage')delete sc.room;commit();renderScenes();renderPull();renderStage();fit()});
+function addScene(copy){const src=S.scenes[S.cur];const name=`Scene ${S.scenes.length+1}`;const sc=blankScene(name,src.room);
   if(copy){const gm=new Map();sc.items=src.items.map(it=>{const n={...it,id:S.nid++};if(it.g){if(!gm.has(it.g))gm.set(it.g,S.ng++);n.g=gm.get(it.g)}return n})}
   S.scenes.splice(S.cur+1,0,sc);S.cur++;sel.clear();commit();renderScenes();renderItems();renderProps();renderPull();ACT.scnEdit();}
 function moveScene(d){const j=S.cur+d;if(j<0||j>=S.scenes.length)return;const a=S.scenes;[a[S.cur],a[j]]=[a[j],a[S.cur]];S.cur=j;commit();renderScenes();renderItems();renderPull()}
@@ -951,23 +988,25 @@ function beforePrint(){
   if(document.body.classList.contains('print-all')){printView=printView||{...view};return}
   $('ph-title').textContent=S.title||curName||'Stage setup';
   const dt=S.date?new Date(S.date+'T12:00').toLocaleDateString(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'}):'';
-  const sc=S.scenes[S.cur];$('ph-sub').textContent=[S.scenes.length>1?`Scene ${S.cur+1} of ${S.scenes.length}: ${sc.name}`:'',dt].filter(Boolean).join(' · ');
+  const sc=S.scenes[S.cur],R=curRoom();$('ph-room').textContent=`Hanover High School · ${R.name}${R.id==='stage'?' · audience at bottom':''}`;$('ph-sub').textContent=[S.scenes.length>1?`Scene ${S.cur+1} of ${S.scenes.length}: ${sc.name}`:'',dt].filter(Boolean).join(' · ');
   $('print-notes').textContent=[sc.notes,S.notes].filter(Boolean).join('\n\n');
   printView={...view};const had=sel.size;sel.clear();if(had)renderItems();
-  let b={x1:-47.3,x2:29.6,y1:-27.3,y2:UI.showHouse?13:5};for(const it of S.items){b.x1=Math.min(b.x1,it.x-3);b.x2=Math.max(b.x2,it.x+3);b.y1=Math.min(b.y1,it.y-3);b.y2=Math.max(b.y2,it.y+3)}
+  const b=stageBox(S.items,curRoom());
   svg.setAttribute('viewBox',`${b.x1} ${b.y1} ${b.x2-b.x1} ${b.y2-b.y1}`);
 }
 function afterPrint(){document.body.classList.remove('print-all');$('print-all').innerHTML='';if(printView){view=printView;printView=null}applyView()}
-function stageBox(items){const b={x1:-47.3,x2:29.6,y1:-27.3,y2:UI.showHouse?13:5};for(const it of items){b.x1=Math.min(b.x1,it.x-3);b.x2=Math.max(b.x2,it.x+3);b.y1=Math.min(b.y1,it.y-3);b.y2=Math.max(b.y2,it.y+3)}return b}
+function stageBox(items,R,screen){const pad=screen?4:3;const rb=R.bounds;
+  const b=R.id==='stage'?{x1:-47.5,x2:30,y1:-27.5,y2:UI.showHouse?(screen?14.5:13):(screen?5.5:5)}:{x1:rb.x1-3.5,x2:rb.x2+1.5,y1:rb.y1-1.5,y2:rb.y2+1.5};
+  for(const it of items){b.x1=Math.min(b.x1,it.x-pad);b.x2=Math.max(b.x2,it.x+pad);b.y1=Math.min(b.y1,it.y-pad);b.y2=Math.max(b.y2,it.y+pad)}return b}
 function printAll(){
   const dt=S.date?new Date(S.date+'T12:00').toLocaleDateString(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'}):'';
-  const grid=UI.showGrid?Lg.innerHTML:'';const title=esc(S.title||curName||'Stage setup');
-  $('print-all').innerHTML=S.scenes.map((sc,i)=>{const b=stageBox(sc.items);
-    const c=i?setChange(S.scenes[i-1].items,sc.items):null;const rows=sortRows([...countMap(sc.items).entries()]);
+  const title=esc(S.title||curName||'Stage setup');
+  $('print-all').innerHTML=S.scenes.map((sc,i)=>{const R=roomOf(sc),b=stageBox(sc.items,R);
+    const same=i&&roomOf(S.scenes[i-1]).id===R.id;const c=same?setChange(S.scenes[i-1].items,sc.items):null;const rows=sortRows([...countMap(sc.items).entries()]);
     const list=(t,r)=>r.length?`<div><b>${t}</b>`+r.map(([k,n])=>`<div><span>${esc(k)}</span><span>${n}</span></div>`).join('')+'</div>':'';
-    return `<section class="pp"><div class="ph"><div><h2>${title}</h2><div>Scene ${i+1} of ${S.scenes.length}: <b>${esc(sc.name)}</b>${dt?' · '+esc(dt):''}</div></div><div>Hanover High School Auditorium · audience at bottom</div></div>
-      <svg viewBox="${b.x1} ${b.y1} ${b.x2-b.x1} ${b.y2-b.y1}" xmlns="${SVGNS}" style="font-family:var(--lato)">${Ls.innerHTML}${grid}<g>${itemsMarkup(sc.items)}</g></svg>
-      <div class="chgp"><div style="white-space:pre-wrap">${esc([sc.notes,i?'':S.notes].filter(Boolean).join('\n\n'))}</div>${c?list('Strike (take off)',c.strike)+list('Bring on',c.bring)+list('Move or re-set',c.move):''}${list(i?'On stage this scene':'Set before the show',rows)}</div></section>`}).join('');
+    return `<section class="pp"><div class="ph"><div><h2>${title}</h2><div>Scene ${i+1} of ${S.scenes.length}: <b>${esc(sc.name)}</b>${dt?' · '+esc(dt):''}</div></div><div>Hanover High School · ${esc(R.name)}${R.id==='stage'?' · audience at bottom':''}</div></div>
+      <svg viewBox="${b.x1} ${b.y1} ${b.x2-b.x1} ${b.y2-b.y1}" xmlns="${SVGNS}" style="font-family:var(--lato)">${roomMarkup(R)}${gridMarkup(R)}<g>${itemsMarkup(sc.items)}</g></svg>
+      <div class="chgp"><div style="white-space:pre-wrap">${esc([sc.notes,i?'':S.notes].filter(Boolean).join('\n\n'))}</div>${c?list('Strike (take off)',c.strike)+list('Bring on',c.bring)+list('Move or re-set',c.move):''}${list(same?'On stage this scene':'Set before the show',rows)}</div></section>`}).join('');
   document.body.classList.add('print-all');print();
 }
 addEventListener('beforeprint',beforePrint);addEventListener('afterprint',afterPrint);
@@ -984,7 +1023,7 @@ const ACT={
   all:()=>{sel=new Set(S.items.map(i=>i.id));renderItems();renderProps()},
   selgroup:()=>{const it=selItems()[0];if(it)selectIds(groupOf(it),false);renderItems();renderProps()},
   clear:async()=>{if(!S.items.length||!await dlg({title:'Clear the stage?',msg:'Remove everything from the stage? You can undo this.',ok:'Clear',danger:true}))return;S.items=[];sel.clear();commit();renderItems();renderProps();renderPull()},
-  arcs:()=>{arcSummary();modal('m-arcs').show()},risers:()=>{risSummary();modal('m-ris').show()},
+  arcs:()=>{builderLabels();arcSummary();modal('m-arcs').show()},risers:()=>{builderLabels();risSummary();modal('m-ris').show()},
   fit,zin:()=>{const r=svg.getBoundingClientRect();zoomAt(r.width/2,r.height/2,1.3)},zout:()=>{const r=svg.getBoundingClientRect();zoomAt(r.width/2,r.height/2,1/1.3)},
   theme:()=>{const r=document.documentElement;const cur=r.getAttribute('data-bs-theme');r.dataset.theme=cur==='dark'?'light':'dark';try{localStorage.setItem('stp-theme',r.dataset.theme)}catch(e){}},
   help:()=>modal('m-help').show(),

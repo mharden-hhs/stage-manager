@@ -12,6 +12,7 @@ The whole app is `index.html`. To update it, replace that file and push.
 - Sound: Gator 6U rolling rack (GRR-6L) with the PreSonus StudioLive 16R and SoundTools CAT Rack, CAT Box 4-channel Cat5 stage boxes (the pull list tracks the CAT Rack's 3 lines), DI boxes, boom and short mic stands, monitor wedges, speakers on stands, power drops and cable runs of any length.
 - Builders for band or orchestra rows (arcs or straight, with stands and seat labels) and choral riser semicircles that match Wenger's published Signature layouts.
 - Move, rotate, group, duplicate, undo, snap to grid, copy and paste.
+- Rooms: each scene can be on the auditorium stage or in the Band room (148), Choral room (147), Gymnasium or Multi-Purpose Room, traced from the floor plan at true scale. Handy for festivals with several groups rehearsing.
 - Scenes for each set in a concert (for example Jazz Ensemble, then Chorus, then Band), with a set-change list for each change: what to strike, bring on, and move. The previous scene can show faintly underneath.
 - Pull list for the current scene, or for the whole show (the most of each item on stage at once).
 - Saves in the browser as you work; named saves; download and open setup files (`.stage.json`).
