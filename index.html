@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HHS Stage Planner</title>
+<title>HHS Stage Manager</title>
 <script>
 /* Bootstrap colour mode: follow the viewer's data-theme if set, otherwise the system setting */
 (()=>{const r=document.documentElement,mq=matchMedia('(prefers-color-scheme: dark)');
@@ -170,7 +170,7 @@ h1,h2,h3{font-family:var(--lato);font-weight:700;margin:0}
 <header class="sp-banner py-2">
   <div class="container-fluid px-3 d-flex align-items-center">
     <span class="sp-logo" aria-hidden="true"><i class="fa-duotone fa-solid fa-masks-theater"></i></span>
-    <h1 class="mb-0">Stage Planner <span class="sub d-none d-sm-inline">· Hanover High School Auditorium</span></h1>
+    <h1 class="mb-0">Stage Manager <span class="sub d-none d-sm-inline">· Hanover High School Auditorium</span></h1>
   </div>
 </header>
 <nav class="navbar navbar-expand-lg navbar-dark sp-nav" aria-label="Menu">
@@ -338,7 +338,7 @@ h1,h2,h3{font-family:var(--lato);font-weight:700;margin:0}
 
 <!-- Help -->
 <div class="modal fade" id="m-help" tabindex="-1" aria-labelledby="m-help-t" aria-hidden="true"><div class="modal-dialog modal-lg"><div class="modal-content">
-  <div class="modal-header"><h2 class="modal-title fs-5" id="m-help-t">How to use Stage Planner</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+  <div class="modal-header"><h2 class="modal-title fs-5" id="m-help-t">How to use Stage Manager</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
   <div class="modal-body">
     <p>The stage is drawn to scale from the Hanover High first floor plan, with the audience at the bottom. Every chair, riser and instrument is its real size, so what fits here should fit on the stage.</p>
     <ul>
@@ -746,7 +746,7 @@ $('a-go').addEventListener('click',buildArcs);$('r-go').addEventListener('click'
 /* ---------- files and saved setups ---------- */
 function lib(){try{return JSON.parse(localStorage.getItem('stp-lib')||'{}')}catch(e){return{}}}
 function setLib(l){try{localStorage.setItem('stp-lib',JSON.stringify(l));return true}catch(e){alert('This browser could not save. Try downloading a setup file instead.');return false}}
-function showTitle(){const t=S.title||curName||'Untitled setup';$('title-show').textContent=t;$('title-show-lg').textContent=t;document.title=(S.title||curName?t+' · ':'')+'HHS Stage Planner'}
+function showTitle(){const t=S.title||curName||'Untitled setup';$('title-show').textContent=t;$('title-show-lg').textContent=t;document.title=(S.title||curName?t+' · ':'')+'HHS Stage Manager'}
 function save(as){let name=curName;if(as||!name){name=prompt('Name this setup',S.title||curName||'');if(!name)return;name=name.trim();if(!name)return}
   const l=lib();if(as&&l[name]&&!confirm(`Replace the saved setup “${name}”?`))return;l[name]={S,at:Date.now()};if(setLib(l)){curName=name;persist();showTitle();hint(`Saved as “${name}”.`)}}
 function loadState(st,name){S={...blank(),...st};curName=name||null;sel.clear();hist=[];hi=-1;commit();showTitle();renderPull();renderProps();fit()}
@@ -756,9 +756,9 @@ function openList(){const l=lib(),names=Object.keys(l).sort((a,b)=>l[b].at-l[a].
   $('open-list').querySelectorAll('[data-delsave]').forEach(b=>b.addEventListener('click',()=>{if(!confirm(`Delete “${b.dataset.delsave}”?`))return;const l=lib();delete l[b.dataset.delsave];setLib(l);if(curName===b.dataset.delsave){curName=null;showTitle()}openList()}));
   bootstrap.Modal.getOrCreateInstance($('m-open')).show()}
 function exportFile(){const name=(S.title||curName||'stage-setup').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')||'stage-setup';
-  const blob=new Blob([JSON.stringify({app:'hhs-stage-planner',...S},null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name+'.stage.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+  const blob=new Blob([JSON.stringify({app:'hhs-stage-manager',...S},null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name+'.stage.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
 $('file-in').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
-  try{const d=JSON.parse(await f.text());if(!Array.isArray(d.items))throw 0;d.items=d.items.filter(i=>CAT[i.t]);delete d.app;loadState(d,null);hint('Setup opened.')}catch(err){alert('That file is not a Stage Planner setup.')}});
+  try{const d=JSON.parse(await f.text());if(!Array.isArray(d.items))throw 0;d.items=d.items.filter(i=>CAT[i.t]);delete d.app;loadState(d,null);hint('Setup opened.')}catch(err){alert('That file is not a Stage Manager setup.')}});
 
 /* ---------- details ---------- */
 function syncDetails(){$('d-title').value=S.title||'';$('d-date').value=S.date||'';$('d-notes').value=S.notes||''}

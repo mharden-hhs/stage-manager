@@ -1,4 +1,4 @@
-# Stage Planner
+# Stage Manager
 
 Stage setup designer for the Hanover High School music department. Lay out chairs, stands, choral risers, percussion and keyboards on the auditorium stage (Stage 156), drawn to scale from the first floor plan, then print it or save it as a PDF for stage crew.
 
