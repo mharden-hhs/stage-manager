@@ -357,7 +357,7 @@ h1,h2,h3{font-family:var(--lato);font-weight:700;margin:0}
     <div class="col-sm-4"><label class="form-label" for="a-stand">Music stands</label><select class="form-select" id="a-stand"><option value="each">One per chair</option><option value="share">One for every two chairs</option><option value="none">None</option></select></div>
     <div class="col-sm-4"><label class="form-label" for="a-num">Seat labels</label><select class="form-select" id="a-num"><option value="none">None</option><option value="num">Numbers (1, 2, 3 per row)</option><option value="rowl">Row letter and number (A1, A2)</option></select></div>
     <div class="col-sm-4"><label class="form-label" for="a-col">Chair colors</label><select class="form-select" id="a-col"><option value="sec">By section (from the parts below)</option><option value="row">A color for each row</option><option value="none">None</option></select></div>
-    <div class="col-sm-8"><label class="form-label" for="a-parts">Parts in each row <span class="text-body-secondary fw-normal">(optional)</span></label><textarea class="form-control" id="a-parts" rows="3" placeholder="Fl 1, Fl 1, Fl 2, Fl 2, Ob, Ob, Bsn, Bsn&#10;Cl 1, Cl 1, Cl 2, Cl 2, Cl 3, Cl 3, B Cl, A Sx, A Sx, T Sx, B Sx, Hn"></textarea><div class="form-text">One line per row, front to back, left to right as the conductor sees it. Parts become the chair labels, and chairs are colored by section: flutes, double reeds, clarinets, saxes, horns, trumpets, low brass, percussion, strings.</div></div>
+    <div class="col-sm-8"><label class="form-label" for="a-parts">Parts in each row <span class="text-body-secondary fw-normal">(optional)</span></label><textarea class="form-control" id="a-parts" rows="3" placeholder="Fl 1, Fl 1, Fl 2, Fl 2, Ob, Ob, Bsn, Bsn&#10;Cl 1, Cl 1, Cl 2, Cl 2, Cl 3, Cl 3, B Cl, A Sx, A Sx, T Sx, B Sx, Hn"></textarea><div class="form-text">One line per row, front to back, left to right as the conductor sees it (or one long list that fills the rows in order). Parts become the chair labels, and chairs are colored by section: flutes, double reeds, clarinets, saxes, horns, trumpets, low brass, percussion, strings.</div></div>
     <div class="col-sm-4"><label class="form-label" for="a-max">Widest arc (degrees)</label><input class="form-control" type="number" id="a-max" value="170" min="60" max="200" step="5"><div class="form-text">Long rows get squeezed to fit.</div></div>
     <div class="col-sm-4"><label class="form-label" for="a-cy">Conductor position (ft upstage of curtain line)</label><input class="form-control" type="number" id="a-cy" value="1" min="-7" max="35" step="0.5"></div>
     <div class="col-sm-4"><label class="form-label" for="a-cx">Off center (ft, + is stage left)</label><input class="form-control" type="number" id="a-cx" value="0" step="0.5"></div>
@@ -941,10 +941,16 @@ function builderLabels(){const st=curRoom().id==='stage';
   $('o-cy-t').textContent=st?'0 puts the front of the podium at the edge of the stage.':'';
   document.querySelector('label[for=r-cy]').textContent=st?'Conductor (ft upstage of curtain line)':'Conductor (ft out from the front wall)';
   if(!st){for(const id of ['a-cy','r-cy','o-cy'])if(+$(id).value<3)$(id).value=3}}
+/* Parts box: one line per row. If everything was typed as one long list, it flows on through the rows in order. */
+function parseParts(rows){const lines=$('a-parts').value.replace(/\r/g,'').split(/\n|\|/).map(l=>l.split(/[,;\t]/).map(t=>t.trim()).filter((t,i,a)=>t||i<a.length-1));
+  while(lines.length&&!lines[lines.length-1].some(Boolean))lines.pop();
+  if(lines.length===1&&rows.length>1&&lines[0].length>rows[0]){const all=lines[0],out=[];let k=0;for(const n of rows){out.push(all.slice(k,k+n));k+=n}return out}
+  return lines}
 function arcSummary(){const rows=parseRows();const n=rows.reduce((a,b)=>a+b,0);const st=$('a-stand').value;const ns=st==='each'?n:st==='share'?rows.reduce((a,b)=>a+Math.ceil(b/2),0):0;
-  $('a-sum').textContent=rows.length?`${rows.length} rows · ${n} chairs · ${ns} stands. The back row sits about ${ftin(+$('a-r1').value+(rows.length-1)*+$('a-gap').value)} from the conductor.`:'Enter how many chairs go in each row.'}
+  $('a-sum').textContent=rows.length?`${rows.length} rows · ${n} chairs · ${ns} stands. The back row sits about ${ftin(+$('a-r1').value+(rows.length-1)*+$('a-gap').value)} from the conductor.`:'Enter how many chairs go in each row.';
+  const pp=parseParts(rows);if(pp.some(l=>l.some(Boolean)))$('a-sum').textContent+=' Parts: '+rows.map((n,i)=>`row ${i+1} ${Math.min(n,(pp[i]||[]).filter(Boolean).length)} of ${n}`).join(', ')+'.'+(pp.length>rows.length?` (${pp.length-rows.length} extra line${pp.length-rows.length>1?'s':''} ignored)`:'')}
 const parseRows=()=>$('a-rows').value.split(/[,\s]+/).map(v=>parseInt(v,10)).filter(v=>v>0&&v<80).slice(0,15);
-['a-rows','a-r1','a-gap','a-stand'].forEach(id=>$(id).addEventListener('input',arcSummary));
+['a-rows','a-r1','a-gap','a-stand','a-parts'].forEach(id=>$(id).addEventListener('input',arcSummary));
 /* section colors for band parts, matched from the part's name */
 const FAM=[[/^(picc|fl)/i,'#fde68a'],[/^(ob|eh|e\.? ?h|eng|bsn|bn|bas+oon|cbsn)/i,'#bbf7d0'],[/^(b\.? ?cl|bcl|cb\.? ?cl|cl|e♭ ?cl|eb ?cl)/i,'#fed7aa'],[/^(a\.? ?s|t\.? ?s|b\.? ?s|bari s|s\.? ?s|sax|alto|tenor|.*sx)/i,'#a5f3fc'],
   [/^(hn|hrn|horn|f ?hn)/i,'#e9d5ff'],[/^(tpt|tp|trp|trum|cor|flug)/i,'#fecaca'],[/^(tbn|trb|tb\b|b\.? ?tbn|trom|euph|eu|bar\b|bari\b|tuba|tba)/i,'#bfdbfe'],
@@ -954,7 +960,7 @@ const ROWCOL=COLORS.filter(Boolean);
 const STAND_GAP=2; /* chair center to stand: leaves about 1 ft of knee room in front of the seat */
 function buildArcs(){
   const rows=parseRows();if(!rows.length)return;
-  const colMode=$('a-col').value,parts=$('a-parts').value.split('\n').map(l=>l.split(/[,;\t]/).map(t=>t.trim()));
+  const colMode=$('a-col').value,parts=parseParts(rows);
   const shape=$('a-shape').value,r1=+$('a-r1').value||7,gap=+$('a-gap').value||4.5,sp=+$('a-sp').value||2.5,stand=$('a-stand').value,num=$('a-num').value,maxA=rad(+$('a-max').value||170);
   const cx=+$('a-cx').value||0,cy=curRoom().id==='stage'?Math.min(-(+$('a-cy').value||0),PODIUM_EDGE()):-(+$('a-cy').value||0); /* podium no farther out than the stage edge */const g=S.ng++;const ids=[];
   const put=(t,x,y,r,extra={})=>{const it=newItem(t,x,y,{r:normA(r2(r)),g,...extra});ids.push(it.id)};
