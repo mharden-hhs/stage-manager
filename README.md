@@ -9,6 +9,7 @@ The whole app is `index.html`. To update it, replace that file and push.
 ## What it does
 - Stage 156 traced from the HMFH first floor plan: about 71 ft wall to wall, 26 ft deep, 39½ ft proscenium opening, 4½ ft apron. The scale comes from the gym's volleyball court and the auditorium seats, because the printed scale bar on the plan is off by about 1.6×. Check tight spots with a tape measure.
 - Equipment at real size: Wenger Student Chairs (18½″ frame, 20″ × 22⅝″), stands, stools, podium, Wenger Signature choral risers (3 and 4 step, tapered to the published spec), platforms, tables, marimba, xylophone, vibes, bells, chimes, timpani (20 to 32 inch), bass drum, snare, toms, drum set, cymbals, gong, congas, trap table, grand and upright piano, keyboard, harp, string bass, amps, marked areas and text notes.
+- Sound: Gator 6U rolling rack (GRR-6L), audio-over-Ethernet stage box, DI boxes, boom and short mic stands, monitor wedges, speakers on stands, power drops and cable runs of any length.
 - Builders for band or orchestra rows (arcs or straight, with stands and seat labels) and choral riser semicircles that match Wenger's published Signature layouts.
 - Move, rotate, group, duplicate, undo, snap to grid, copy and paste.
 - Scenes for each set in a concert (for example Jazz Ensemble, then Chorus, then Band), with a set-change list for each change: what to strike, bring on, and move. The previous scene can show faintly underneath.
