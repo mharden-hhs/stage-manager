@@ -11,6 +11,7 @@ The whole app is `index.html`. To update it, replace that file and push.
 - Equipment at real size: Wenger Student Chairs (18½″ frame, 20″ × 22⅝″), stands, stools, podium, Wenger Signature choral risers (3 and 4 step, tapered to the published spec), platforms, tables, marimba, xylophone, vibes, bells, chimes, timpani (20 to 32 inch), bass drum, snare, toms, drum set, cymbals, gong, congas, trap table, grand and upright piano, keyboard, harp, string bass, amps, marked areas and text notes.
 - Builders for band or orchestra rows (arcs or straight, with stands and seat labels) and choral riser semicircles that match Wenger's published Signature layouts.
 - Move, rotate, group, duplicate, undo, snap to grid, copy and paste.
-- Pull list of everything crew needs to bring out.
+- Scenes for each set in a concert (for example Jazz Ensemble, then Chorus, then Band), with a set-change list for each change: what to strike, bring on, and move. The previous scene can show faintly underneath.
+- Pull list for the current scene, or for the whole show (the most of each item on stage at once).
 - Saves in the browser as you work; named saves; download and open setup files (`.stage.json`).
-- Print fits the stage to one landscape page with title, date, notes and the pull list.
+- Print fits the stage to one landscape page with title, date, notes, the set change and the pull list. Print all scenes gives one page per scene.
