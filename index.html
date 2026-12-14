@@ -173,22 +173,22 @@ h1,h2,h3{font-family:var(--lato);font-weight:700;margin:0}
   body.print-all #print-all{display:block}
   .pp .ph{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--navy);padding-bottom:4px;margin-bottom:6px}.pp .ph h2{font-size:20pt}
   .pp{break-after:page;page-break-after:always}.pp:last-child{break-after:auto;page-break-after:auto}
-  .pp svg{width:100%;height:5.3in;border:1px solid #bbb;display:block}
-  .pp .chgp{display:flex;gap:18px;font-size:9pt;margin-top:6px}.pp .chgp>div{flex:1}.pp .chgp b{display:block}
-  .pp .chgp div div{display:flex;justify-content:space-between}
+  .pp svg{width:100%;height:4.85in;border:1px solid #bbb;display:block}
   #work{display:block}
-  #canvas-wrap{height:5.55in;background:#fff;border:1px solid #bbb;break-inside:avoid}
+  #canvas-wrap{height:4.85in;background:#fff;border:1px solid #bbb;break-inside:avoid}
   .g-min{display:none}.st-wing{fill:rgba(0,0,0,.035)}
   .selbox,.rh,.marq{display:none}
   .print-only{display:block}
   #print-head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--navy);padding-bottom:4px;margin-bottom:6px}
   #print-head h2{font-size:20pt}
-  #print-foot{display:flex;gap:24px;margin-top:6px;font-size:9pt;break-inside:avoid}
-  #print-notes{white-space:pre-wrap;flex:1 1 40%}
-  #print-pull{flex:1 1 60%;column-count:3;column-gap:18px}
-  #print-pull div{display:flex;justify-content:space-between;gap:8px;break-inside:avoid;line-height:1.3}
-  #print-pull b{display:block;column-span:all;margin-bottom:2px}
-  #print-chg{flex:1 1 35%}#print-chg div{display:flex;justify-content:space-between}
+  #print-foot,.pp .chgp{display:flex;gap:20px;margin-top:6px;font-size:8.5pt;break-inside:avoid}
+  .pn{white-space:pre-wrap;flex:1 1 22%}
+  .pl{flex:1 1 33%}.pl.wide{flex:1 1 45%}
+  .pl>b{display:block;margin-bottom:2px;border-bottom:1px solid #999}
+  .pl .cols{column-count:2;column-gap:14px}.pl.wide .cols{column-count:3}
+  .pl i{display:block;font-style:normal;font-weight:700;margin-top:2px;break-after:avoid}
+  .pl .r{display:flex;justify-content:space-between;gap:6px;break-inside:avoid;line-height:1.25}
+  .pl .r span:last-child{font-weight:700;font-variant-numeric:tabular-nums}
 }
 </style>
 </head>
@@ -337,7 +337,7 @@ h1,h2,h3{font-family:var(--lato);font-weight:700;margin:0}
   </aside>
 </main>
 
-<div class="print-only" id="print-foot"><div id="print-notes"></div><div id="print-chg"></div><div id="print-pull"></div></div>
+<div class="print-only" id="print-foot"><div id="print-notes" class="pn"></div><div id="print-chg" class="pl"></div><div id="print-pull" class="pl wide"></div></div>
 <div class="print-only" id="print-all"></div>
 
 <!-- Arc builder -->
@@ -863,6 +863,9 @@ function setChange(a,b){
     same=Math.min(same,kept);stay+=same;if(kept-same)move.push([k,kept-same])}
   return{strike:sortRows(strike),bring:sortRows(bring),move:sortRows(move),stay}}
 function pullRows(){return sortRows([...countMap(S.items).entries()])}
+/* print lists: a heading, then rows in columns; secs = [[subheading or '', rows]] */
+function printList(title,secs){const body=secs.filter(([,r])=>r.length).map(([h,r])=>(h?`<i>${h}</i>`:'')+r.map(([k,n])=>`<div class="r"><span>${esc(k)}</span><span>${n}</span></div>`).join('')).join('');
+  return body?`<b>${title}</b><div class="cols">${body}</div>`:''}
 function chgHTML(c,tag='li',wrap='ul'){const L=(cls,t,rows)=>rows.length?`<h3 class="${cls}">${t}</h3><${wrap}>`+rows.map(([k,n])=>`<${tag}><span>${esc(k)}</span><b>${n}</b></${tag}>`).join('')+`</${wrap}>`:'';
   return L('strike','Strike (take off)',c.strike)+L('bring','Bring on',c.bring)+L('move','Move or re-set',c.move)}
 function renderChg(){const el=$('chg');
@@ -871,14 +874,14 @@ function renderChg(){const el=$('chg');
   if(roomOf(prev).id!==curRoom().id){el.innerHTML=`<p class="muted-note mb-0">This scene is in the <b>${esc(curRoom().name)}</b>, and the one before it is in the ${esc(roomOf(prev).name)}, so everything in the pull list is a separate setup.</p>`;$('print-chg').innerHTML='';return}
   const c=setChange(prev.items,S.items);const any=c.strike.length||c.bring.length||c.move.length;
   el.innerHTML=`<div class="muted-note mb-1">From <b>${esc(prev.name)}</b> to <b>${esc(S.scenes[S.cur].name)}</b></div>`+(any?chgHTML(c):'<p class="muted-note mb-0">Nothing changes.</p>')+(c.stay?`<div class="muted-note mt-2">${c.stay} item${c.stay>1?'s':''} stay exactly where ${c.stay>1?'they are':'it is'}.</div>`:'');
-  $('print-chg').innerHTML=any?`<b>Set change from ${esc(prev.name)}</b>`+chgHTML(c,'div','div').replace(/<h3[^>]*>/g,'<i>').replace(/<\/h3>/g,'</i>'):'';}
+  $('print-chg').innerHTML=any?printList(`Set change from ${esc(prev.name)}`,[['Strike (take off)',c.strike],['Bring on',c.bring],['Move or re-set',c.move]]):'';}
 function renderPull(){renderChg();const show=UI.pull==='show'&&S.scenes.length>1;const rows=show?showRows():pullRows();
   document.querySelectorAll('[data-pull]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pull===(show?'show':'scene')));
   document.querySelector('.pull-tog').hidden=S.scenes.length<2;
   const cats=(show?S.scenes.map(c=>c.items):[S.items]).reduce((m,its)=>Math.max(m,its.filter(i=>i.t==='stagebox').length),0);
   $('pull-note').textContent=(show?'The most of each item on stage at one time, across all scenes. Pull this much from storage. ':'')+(cats>3?`That is ${cats} CAT Boxes, but the CAT Rack has 3 Cat5 lines (A, B, C), 12 channels in all.`:cats?`CAT Boxes use ${cats} of the CAT Rack's 3 Cat5 lines (${cats*4} of 12 channels).`:'');
   const html=rows.length?rows.map(([k,n])=>`<tr><td>${esc(k)}</td><td>${n}</td></tr>`).join(''):`<tr><td class="muted-note">Nothing on stage yet.</td></tr>`;
-  $('pull').innerHTML=html;$('print-pull').innerHTML=rows.length?`<b>Pull list</b>`+rows.map(([k,n])=>`<div><span>${esc(k)}</span><span>${n}</span></div>`).join(''):'';}
+  $('pull').innerHTML=html;$('print-pull').innerHTML=printList(show?'Pull list (whole show)':'Pull list',[['',rows]]);}
 
 /* ---------- builders ---------- */
 function builderLabels(){const st=curRoom().id==='stage';
@@ -1003,10 +1006,9 @@ function printAll(){
   const title=esc(S.title||curName||'Stage setup');
   $('print-all').innerHTML=S.scenes.map((sc,i)=>{const R=roomOf(sc),b=stageBox(sc.items,R);
     const same=i&&roomOf(S.scenes[i-1]).id===R.id;const c=same?setChange(S.scenes[i-1].items,sc.items):null;const rows=sortRows([...countMap(sc.items).entries()]);
-    const list=(t,r)=>r.length?`<div><b>${t}</b>`+r.map(([k,n])=>`<div><span>${esc(k)}</span><span>${n}</span></div>`).join('')+'</div>':'';
     return `<section class="pp"><div class="ph"><div><h2>${title}</h2><div>Scene ${i+1} of ${S.scenes.length}: <b>${esc(sc.name)}</b>${dt?' · '+esc(dt):''}</div></div><div>Hanover High School · ${esc(R.name)}${R.id==='stage'?' · audience at bottom':''}</div></div>
       <svg viewBox="${b.x1} ${b.y1} ${b.x2-b.x1} ${b.y2-b.y1}" xmlns="${SVGNS}" style="font-family:var(--lato)">${roomMarkup(R)}${gridMarkup(R)}<g>${itemsMarkup(sc.items)}</g></svg>
-      <div class="chgp"><div style="white-space:pre-wrap">${esc([sc.notes,i?'':S.notes].filter(Boolean).join('\n\n'))}</div>${c?list('Strike (take off)',c.strike)+list('Bring on',c.bring)+list('Move or re-set',c.move):''}${list(same?'On stage this scene':'Set before the show',rows)}</div></section>`}).join('');
+      <div class="chgp"><div class="pn">${esc([sc.notes,i?'':S.notes].filter(Boolean).join('\n\n'))}</div>${c?`<div class="pl">${printList(`Set change from ${esc(S.scenes[i-1].name)}`,[['Strike (take off)',c.strike],['Bring on',c.bring],['Move or re-set',c.move]])}</div>`:''}<div class="pl wide">${printList(same?'On stage this scene':'Set before the show',[['',rows]])}</div></div></section>`}).join('');
   document.body.classList.add('print-all');print();
 }
 addEventListener('beforeprint',beforePrint);addEventListener('afterprint',afterPrint);
