@@ -310,8 +310,6 @@ h1,h2,h3{font-family:var(--lato);font-weight:700;margin:0}
   <div class="modal-body"><form id="f-ris" class="row g-3">
     <div class="col-6"><label class="form-label" for="r-n">Riser sections</label><input class="form-control" type="number" id="r-n" value="5" min="1" max="16"></div>
     <div class="col-6"><label class="form-label" for="r-steps">Steps</label><select class="form-select" id="r-steps"><option value="3">3 step (top step 24″ high)</option><option value="4">4 step (top step 32″ high)</option></select></div>
-    <div class="col-6"><label class="form-label" for="r-shape">Shape</label><select class="form-select" id="r-shape"><option value="arc">Semicircle, sections touching</option><option value="straight">Straight line</option></select></div>
-    <div class="col-6"><label class="form-label" for="r-rad">Conductor to front edge (ft)</label><div class="form-text mt-0 mb-1" id="r-radnote"></div><input class="form-control" type="number" id="r-rad" value="13.5" min="4" max="40" step="0.5"></div>
     <div class="col-6"><label class="form-label" for="r-cy">Conductor (ft upstage of curtain line)</label><input class="form-control" type="number" id="r-cy" value="-2" min="-7" max="35" step="0.5"></div>
     <div class="col-6"><label class="form-label" for="r-cx">Off center (ft, + is stage left)</label><input class="form-control" type="number" id="r-cx" value="0" step="0.5"></div>
     <div class="col-12"><div class="muted-note">Sized to the Wenger Signature spec: each section is 4′6″ across the front and tapers out to 6′ (3 step) or 6′6″ (4 step) at the back, with 18″ deep steps and 8″ rises. In a semicircle the tapered sides butt together, which puts the front edges 13′6″ from the conductor.</div><div class="muted-note mt-1" id="r-sum"></div></div>
@@ -739,18 +737,16 @@ function buildArcs(){
   sel=new Set(ids);commit();renderItems();renderProps();renderPull();bootstrap.Modal.getOrCreateInstance($('m-arcs')).hide();hint('Added as a group. Drag to move it, double-click for one chair.')
 }
 const SIG_R=SIG.front/2/SIG.taper,SIG_TURN=2*Math.atan(SIG.taper); /* 13.5 ft and 18.9° per section */
-function risSummary(){const n=+$('r-n').value||0,st=+$('r-steps').value,arc=$('r-shape').value==='arc';
+function risSummary(){const n=+$('r-n').value||0,st=+$('r-steps').value,arc=true;
   let t=`${n} sections hold about ${n*(st===3?12:17)} to ${n*(st===3?16:23)} singers (Wenger's figures).`;
   if(arc&&n){t+=` The semicircle turns ${Math.round(deg(SIG_TURN)*n)}° in all.`+(n>9?' That is more than a full half circle, so split it into two groups.':'')}
-  $('r-rad').disabled=arc;$('r-radnote').textContent=arc?'Set by the riser taper: 13′6″.':'';if(arc)$('r-rad').value=13.5;
   $('r-sum').textContent=t}
-['r-n','r-steps','r-shape'].forEach(id=>$(id).addEventListener('input',risSummary));
+['r-n','r-steps'].forEach(id=>$(id).addEventListener('input',risSummary));
 function buildRisers(){
-  const n=Math.max(1,Math.min(16,+$('r-n').value||5)),st=+$('r-steps').value,R0=+$('r-rad').value||13.5,cx=+$('r-cx').value||0,cy=-(+$('r-cy').value||0);
+  const n=Math.max(1,Math.min(16,+$('r-n').value||5)),st=+$('r-steps').value,cx=+$('r-cx').value||0,cy=-(+$('r-cy').value||0);
   const t=st===4?'riser4':'riser3',dep=st*1.5,g=S.ng++,ids=[];
-  if($('r-shape').value==='arc'){const dc=SIG_R+dep/2;
-    for(let i=0;i<n;i++){const ph=(i-(n-1)/2)*SIG_TURN;const it=newItem(t,cx+dc*Math.sin(ph),cy-dc*Math.cos(ph),{r:normA(r2(deg(ph))),g});ids.push(it.id)}}
-  else{const bw=sigW(dep);for(let i=0;i<n;i++){const it=newItem(t,cx+(i-(n-1)/2)*bw,cy-R0-dep/2,{g});ids.push(it.id)}}
+  const dc=SIG_R+dep/2;
+  for(let i=0;i<n;i++){const ph=(i-(n-1)/2)*SIG_TURN;const it=newItem(t,cx+dc*Math.sin(ph),cy-dc*Math.cos(ph),{r:normA(r2(deg(ph))),g});ids.push(it.id)}
   sel=new Set(ids);commit();renderItems();renderProps();renderPull();bootstrap.Modal.getOrCreateInstance($('m-ris')).hide();hint('Risers added as a group.')
 }
 $('a-go').addEventListener('click',buildArcs);$('r-go').addEventListener('click',buildRisers);
