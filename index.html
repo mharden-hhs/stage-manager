@@ -356,6 +356,8 @@ h1,h2,h3{font-family:var(--lato);font-weight:700;margin:0}
     <div class="col-sm-4"><label class="form-label" for="a-sp">Chair to chair (ft)</label><input class="form-control" type="number" id="a-sp" value="2.5" min="1.5" max="6" step="0.25"><div class="form-text">Center to center.</div></div>
     <div class="col-sm-4"><label class="form-label" for="a-stand">Music stands</label><select class="form-select" id="a-stand"><option value="each">One per chair</option><option value="share">One for every two chairs</option><option value="none">None</option></select></div>
     <div class="col-sm-4"><label class="form-label" for="a-num">Seat labels</label><select class="form-select" id="a-num"><option value="none">None</option><option value="num">Numbers (1, 2, 3 per row)</option><option value="rowl">Row letter and number (A1, A2)</option></select></div>
+    <div class="col-sm-4"><label class="form-label" for="a-col">Chair colors</label><select class="form-select" id="a-col"><option value="sec">By section (from the parts below)</option><option value="row">A color for each row</option><option value="none">None</option></select></div>
+    <div class="col-sm-8"><label class="form-label" for="a-parts">Parts in each row <span class="text-body-secondary fw-normal">(optional)</span></label><textarea class="form-control" id="a-parts" rows="3" placeholder="Fl 1, Fl 1, Fl 2, Fl 2, Ob, Ob, Bsn, Bsn&#10;Cl 1, Cl 1, Cl 2, Cl 2, Cl 3, Cl 3, B Cl, A Sx, A Sx, T Sx, B Sx, Hn"></textarea><div class="form-text">One line per row, front to back, left to right as the conductor sees it. Parts become the chair labels, and chairs are colored by section: flutes, double reeds, clarinets, saxes, horns, trumpets, low brass, percussion, strings.</div></div>
     <div class="col-sm-4"><label class="form-label" for="a-max">Widest arc (degrees)</label><input class="form-control" type="number" id="a-max" value="170" min="60" max="200" step="5"><div class="form-text">Long rows get squeezed to fit.</div></div>
     <div class="col-sm-4"><label class="form-label" for="a-cy">Conductor position (ft upstage of curtain line)</label><input class="form-control" type="number" id="a-cy" value="1" min="-7" max="35" step="0.5"></div>
     <div class="col-sm-4"><label class="form-label" for="a-cx">Off center (ft, + is stage left)</label><input class="form-control" type="number" id="a-cx" value="0" step="0.5"></div>
@@ -943,23 +945,32 @@ function arcSummary(){const rows=parseRows();const n=rows.reduce((a,b)=>a+b,0);c
   $('a-sum').textContent=rows.length?`${rows.length} rows · ${n} chairs · ${ns} stands. The back row sits about ${ftin(+$('a-r1').value+(rows.length-1)*+$('a-gap').value)} from the conductor.`:'Enter how many chairs go in each row.'}
 const parseRows=()=>$('a-rows').value.split(/[,\s]+/).map(v=>parseInt(v,10)).filter(v=>v>0&&v<80).slice(0,15);
 ['a-rows','a-r1','a-gap','a-stand'].forEach(id=>$(id).addEventListener('input',arcSummary));
+/* section colors for band parts, matched from the part's name */
+const FAM=[[/^(picc|fl)/i,'#fde68a'],[/^(ob|eh|e\.? ?h|eng|bsn|bn|bas+oon|cbsn)/i,'#bbf7d0'],[/^(b\.? ?cl|bcl|cb\.? ?cl|cl|e♭ ?cl|eb ?cl)/i,'#fed7aa'],[/^(a\.? ?s|t\.? ?s|b\.? ?s|bari s|s\.? ?s|sax|alto|tenor|.*sx)/i,'#a5f3fc'],
+  [/^(hn|hrn|horn|f ?hn)/i,'#e9d5ff'],[/^(tpt|tp|trp|trum|cor|flug)/i,'#fecaca'],[/^(tbn|trb|tb\b|b\.? ?tbn|trom|euph|eu|bar\b|bari\b|tuba|tba)/i,'#bfdbfe'],
+  [/^(perc|pc|timp|tim|mal|sd|bd|drum|kit|mlt|xyl|vib|mar|snare|cym|aux|glock|bells|chime)/i,'#cbd5e1'],[/^(v[n1-2i]|vln|vla|va|vc|vcl|cel|cb|db|str|bass|pno|pf|pian|kbd|key|hp|harp|gtr)/i,'#fbcfe8']];
+const famColor=t=>{t=String(t||'').trim();if(!t)return'';for(const [re,c] of FAM)if(re.test(t))return c;return''};
+const ROWCOL=COLORS.filter(Boolean);
 const STAND_GAP=2; /* chair center to stand: leaves about 1 ft of knee room in front of the seat */
 function buildArcs(){
   const rows=parseRows();if(!rows.length)return;
+  const colMode=$('a-col').value,parts=$('a-parts').value.split('\n').map(l=>l.split(/[,;\t]/).map(t=>t.trim()));
   const shape=$('a-shape').value,r1=+$('a-r1').value||7,gap=+$('a-gap').value||4.5,sp=+$('a-sp').value||2.5,stand=$('a-stand').value,num=$('a-num').value,maxA=rad(+$('a-max').value||170);
   const cx=+$('a-cx').value||0,cy=curRoom().id==='stage'?Math.min(-(+$('a-cy').value||0),PODIUM_EDGE()):-(+$('a-cy').value||0); /* podium no farther out than the stage edge */const g=S.ng++;const ids=[];
   const put=(t,x,y,r,extra={})=>{const it=newItem(t,x,y,{r:normA(r2(r)),g,...extra});ids.push(it.id)};
   rows.forEach((n,ri)=>{
     const rr=r1+ri*gap,letter=String.fromCharCode(65+ri);
-    const lab=i=>num==='num'?String(i+1):num==='rowl'?letter+(i+1):undefined;
+    const pr=parts[ri]||[];
+    const lab=i=>pr[i]?pr[i]:num==='num'?String(i+1):num==='rowl'?letter+(i+1):undefined;
+    const cx2=i=>{const c=colMode==='row'||(colMode==='sec'&&!pr.some(Boolean))?ROWCOL[ri%ROWCOL.length]:colMode==='sec'?famColor(pr[i]):'';return c?{c}:{}};
     if(shape==='arc'){
       const step=n>1?Math.min(sp/rr,maxA/(n-1)):0;const a0=-(n-1)*step/2;
-      for(let i=0;i<n;i++){const a=a0+i*step;const x=cx+rr*Math.sin(a),y=cy-rr*Math.cos(a);const L=lab(i);put('chair',x,y,deg(a),L?{l:L}:{});
+      for(let i=0;i<n;i++){const a=a0+i*step;const x=cx+rr*Math.sin(a),y=cy-rr*Math.cos(a);const L=lab(i);put('chair',x,y,deg(a),{...(L?{l:L}:{}),...cx2(i)});
         if(stand==='each'){const rs=rr-STAND_GAP;put('stand',cx+rs*Math.sin(a),cy-rs*Math.cos(a),deg(a))}}
       if(stand==='share')for(let i=0;i<n;i+=2){const a=i+1<n?a0+(i+.5)*step:a0+i*step;const rs=rr-STAND_GAP;put('stand',cx+rs*Math.sin(a),cy-rs*Math.cos(a),deg(a))}
     }else{
       const y=cy-rr,x0=cx-(n-1)*sp/2;
-      for(let i=0;i<n;i++){const L=lab(i);put('chair',x0+i*sp,y,0,L?{l:L}:{});if(stand==='each')put('stand',x0+i*sp,y+STAND_GAP,0)}
+      for(let i=0;i<n;i++){const L=lab(i);put('chair',x0+i*sp,y,0,{...(L?{l:L}:{}),...cx2(i)});if(stand==='each')put('stand',x0+i*sp,y+STAND_GAP,0)}
       if(stand==='share')for(let i=0;i<n;i+=2){const x=i+1<n?x0+(i+.5)*sp:x0+i*sp;put('stand',x,y+STAND_GAP,0)}
     }
   });
