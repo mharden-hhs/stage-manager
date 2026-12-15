@@ -550,7 +550,8 @@ function mkRoom(id,name,poly,fx,fy,extra=[]){
   return{id,name,poly:P,extra:extra.map(e=>({...e,x:r2(e.x-fx),y:r2(e.y-fy)})),bounds:{x1:Math.min(...xs),x2:Math.max(...xs),y1:Math.min(...ys),y2:Math.max(...ys)}}}
 const ROOMS={
   stage:{id:'stage',name:'Auditorium stage (156)',bounds:{x1:V.wx1,x2:V.wx2,y1:V.back,y2:V.apron}},
-  band:mkRoom('band','Band room (148)',[[11.5,2.5],[45.5,2.5],[45.5,57.3],[37,57.3],[37,59.5],[3.8,59.5],[3.8,22]],24.65,59.5),
+  /* the band room faces east: the plan is turned a quarter turn so its east wall is the front */
+  band:mkRoom('band','Band room (148)',[[-2.5, 11.5], [-2.5, 45.5], [-57.3, 45.5], [-57.3, 37], [-59.5, 37], [-59.5, 3.8], [-22, 3.8]],-29.9,45.5),
   choral:mkRoom('choral','Choral room (147)',[[2.8,12.8],[59.5,12.8],[45.8,48.3],[20,48.3],[2.8,18]],32.9,48.3),
   gym:mkRoom('gym','Gymnasium',[[4.3,3.5],[117.3,3.5],[117.3,103.5],[4.3,103.5]],60.8,87.5,
     [{x:22.5,y:3.5,w:78,h:16.5,l:'Bleachers (when pulled out)'},{x:22.5,y:87.5,w:78,h:16,l:'Bleachers (when pulled out)'}]),
@@ -745,7 +746,7 @@ function roomMarkup(R){
   for(const e of R.extra)s+=`<rect class="st-wing" x="${e.x}" y="${e.y}" width="${e.w}" height="${e.h}" stroke-dasharray="4 4"/><text class="st-lbl2" x="${r2(e.x+e.w/2)}" y="${r2(e.y+e.h/2+.4)}" font-size="1.2" text-anchor="middle">${e.l}</text>`;
   s+=`<polygon class="st-wall" points="${pts(R.poly)}"/>`;
   s+=`<text class="st-lbl" x="${r2(cx)}" y="${r2(b.y1+2.6)}" font-size="1.5" text-anchor="middle">${esc(R.name.toUpperCase())}</text>`;
-  s+=`<text class="st-lbl2" x="0" y="-.6" font-size=".8" text-anchor="middle">front (where the builders put the conductor)</text>`;
+
   return s;
 }
 function renderStage(){Ls.innerHTML=roomMarkup(curRoom())}
