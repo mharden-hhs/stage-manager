@@ -251,6 +251,7 @@ svg.cabling{cursor:crosshair}.pal.active{outline:3px solid var(--gold,#fbb954);o
           <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="fa-duotone fa-light fa-wand-magic-sparkles fa-fw ico" aria-hidden="true"></i>Build</a>
           <ul class="dropdown-menu">
             <li><button class="dropdown-item" data-act="arcs"><i class="fa-duotone fa-light fa-chair fa-fw ico" aria-hidden="true"></i>Band or orchestra rows…</button></li>
+            <li><button class="dropdown-item" data-act="circles"><i class="fa-duotone fa-light fa-circle-dot fa-fw ico" aria-hidden="true"></i>Circle seating…</button></li>
             <li><button class="dropdown-item" data-act="orch"><i class="fa-duotone fa-light fa-violin fa-fw ico" aria-hidden="true"></i>Orchestra seating…</button></li>
             <li><button class="dropdown-item" data-act="choir"><i class="fa-duotone fa-light fa-people-group fa-fw ico" aria-hidden="true"></i>Seated choir…</button></li>
             <li><button class="dropdown-item" data-act="risers"><i class="fa-duotone fa-light fa-stairs fa-fw ico" aria-hidden="true"></i>Choral riser arc…</button></li>
@@ -295,6 +296,7 @@ svg.cabling{cursor:crosshair}.pal.active{outline:3px solid var(--gold,#fbb954);o
     <h2>Quick build</h2>
     <div class="pal-grp"><div class="pal-list">
       <button class="pal wide" data-act="arcs"><i class="fa-duotone fa-light fa-chair fa-fw ico" aria-hidden="true"></i><span>Band or orchestra rows<br><small>arcs or straight rows of chairs and stands</small></span></button>
+      <button class="pal wide" data-act="circles"><i class="fa-duotone fa-light fa-circle-dot fa-fw ico" aria-hidden="true"></i><span>Circle seating<br><small>rehearsal circles, conductor in the middle</small></span></button>
       <button class="pal wide" data-act="orch"><i class="fa-duotone fa-light fa-violin fa-fw ico" aria-hidden="true"></i><span>Orchestra seating<br><small>string desks in four wedges, basses, winds, percussion</small></span></button>
       <button class="pal wide" data-act="choir"><i class="fa-duotone fa-light fa-people-group fa-fw ico" aria-hidden="true"></i><span>Seated choir<br><small>rehearsal chairs by section, with aisles</small></span></button>
       <button class="pal wide" data-act="risers"><i class="fa-duotone fa-light fa-stairs fa-fw ico" aria-hidden="true"></i><span>Choral riser arc<br><small>Wenger Signature, 3 or 4 step</small></span></button>
@@ -356,16 +358,16 @@ svg.cabling{cursor:crosshair}.pal.active{outline:3px solid var(--gold,#fbb954);o
 <div class="modal fade" id="m-arcs" tabindex="-1" aria-labelledby="m-arcs-t" aria-hidden="true"><div class="modal-dialog modal-lg"><div class="modal-content">
   <div class="modal-header"><h2 class="modal-title fs-5" id="m-arcs-t">Band or orchestra rows</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
   <div class="modal-body"><form id="f-arcs" class="row g-3">
-    <div class="col-sm-6"><label class="form-label" for="a-shape">Row shape</label><select class="form-select" id="a-shape"><option value="arc">Curved arcs around the conductor</option><option value="straight">Straight rows</option></select></div>
-    <div class="col-sm-6"><label class="form-label" for="a-rows">Chairs in each row, front to back</label><input class="form-control" id="a-rows" value="8, 12, 16, 20"><div class="form-text">Separate rows with commas.</div></div>
-    <div class="col-sm-4"><label class="form-label" for="a-r1">Conductor to front row (ft)</label><input class="form-control" type="number" id="a-r1" value="6.5" min="3" max="30" step="0.5"></div>
+    <div class="col-sm-6"><label class="form-label" for="a-shape">Row shape</label><select class="form-select" id="a-shape"><option value="arc">Curved arcs around the conductor</option><option value="straight">Straight rows</option><option value="circle">Circles, conductor in the middle (rehearsal)</option></select></div>
+    <div class="col-sm-6"><label class="form-label" for="a-rows" id="a-rows-l">Chairs in each row, front to back</label><input class="form-control" id="a-rows" value="8, 12, 16, 20"><div class="form-text">Separate rows with commas.</div></div>
+    <div class="col-sm-4"><label class="form-label" for="a-r1" id="a-r1-l">Conductor to front row (ft)</label><input class="form-control" type="number" id="a-r1" value="6.5" min="3" max="30" step="0.5"></div>
     <div class="col-sm-4"><label class="form-label" for="a-gap">Row to row (ft)</label><input class="form-control" type="number" id="a-gap" value="4.5" min="2.5" max="10" step="0.5"><div class="form-text">4½ ft fits a chair and stand.</div></div>
     <div class="col-sm-4"><label class="form-label" for="a-sp">Chair to chair (ft)</label><input class="form-control" type="number" id="a-sp" value="2.5" min="1.5" max="6" step="0.25"><div class="form-text">Center to center.</div></div>
     <div class="col-sm-4"><label class="form-label" for="a-stand">Music stands</label><select class="form-select" id="a-stand"><option value="each">One per chair</option><option value="share">One for every two chairs</option><option value="none">None</option></select></div>
     <div class="col-sm-4"><label class="form-label" for="a-num">Seat labels</label><select class="form-select" id="a-num"><option value="none">None</option><option value="num">Numbers (1, 2, 3 per row)</option><option value="rowl">Row letter and number (A1, A2)</option></select></div>
     <div class="col-sm-4"><label class="form-label" for="a-col">Chair colors</label><select class="form-select" id="a-col"><option value="sec">By section (from the parts below)</option><option value="row">A color for each row</option><option value="none">None</option></select></div>
     <div class="col-sm-8"><label class="form-label" for="a-parts">Parts in each row <span class="text-body-secondary fw-normal">(optional)</span></label><textarea class="form-control" id="a-parts" rows="3" placeholder="Fl 1, Fl 1, Fl 2, Fl 2, Ob, Ob, Bsn, Bsn&#10;Cl 1, Cl 1, Cl 2, Cl 2, Cl 3, Cl 3, B Cl, A Sx, A Sx, T Sx, B Sx, Hn"></textarea><div class="form-text">One line per row, front to back, left to right as the conductor sees it (or one long list that fills the rows in order). Parts become the chair labels, and chairs are colored by section: flutes, double reeds, clarinets, saxes, horns, trumpets, low brass, percussion, strings.</div></div>
-    <div class="col-sm-4"><label class="form-label" for="a-max">Widest arc (degrees)</label><input class="form-control" type="number" id="a-max" value="170" min="60" max="200" step="5"><div class="form-text">Long rows get squeezed to fit.</div></div>
+    <div class="col-sm-4"><label class="form-label" for="a-max" id="a-max-l">Widest arc (degrees)</label><input class="form-control" type="number" id="a-max" value="170" min="60" max="200" step="5"><div class="form-text" id="a-max-t">Long rows get squeezed to fit.</div></div>
     <div class="col-sm-4"><label class="form-label" for="a-cy">Conductor position (ft upstage of curtain line)</label><input class="form-control" type="number" id="a-cy" value="1" min="-7" max="35" step="0.5"></div>
     <div class="col-sm-4"><label class="form-label" for="a-cx">Off center (ft, + is stage left)</label><input class="form-control" type="number" id="a-cx" value="0" step="0.5"></div>
     <div class="col-sm-4 d-flex align-items-end"><div class="form-check"><input class="form-check-input" type="checkbox" id="a-pod" checked><label class="form-check-label" for="a-pod">Add podium and conductor stand</label></div></div>
@@ -482,7 +484,7 @@ svg.cabling{cursor:crosshair}.pal.active{outline:3px solid var(--gold,#fbb954);o
     <p>The stage is drawn to scale from the Hanover High first floor plan, with the audience at the bottom. Every chair, riser and instrument is its real size, so what fits here should fit on the stage.</p>
     <ul>
       <li><b>Add equipment</b> by clicking it in the left panel (it lands in the middle of your view) or dragging it onto the stage.</li>
-      <li><b>Build a whole ensemble</b> with <b>Band or orchestra rows</b>, <b>Orchestra seating</b>, <b>Seated choir</b> or <b>Choral riser arc</b>. What they add is grouped, so it moves as one piece. Double-click to pick out a single chair.</li>
+      <li><b>Build a whole ensemble</b> with <b>Band or orchestra rows</b>, <b>Circle seating</b>, <b>Orchestra seating</b>, <b>Seated choir</b> or <b>Choral riser arc</b>. What they add is grouped, so it moves as one piece. Double-click to pick out a single chair.</li>
       <li><b>Cables:</b> click XLR, instrument or Cat5 cable in the Sound palette, then click where the cable starts and where it ends. Ends that land on a mic, DI, amp, stage box or the rack attach to it, and the cable follows when you move them. Esc stops drawing.</li>
       <li><b>Select several</b> by dragging a box on empty stage, or Shift+click.</li>
       <li><b>Rotate</b> with the round handle (hold Shift for free rotation), the R key, or the boxes on the right.</li>
@@ -1028,10 +1030,31 @@ function parseParts(rows){const lines=$('a-parts').value.replace(/\r/g,'').split
   if(lines.length===1&&rows.length>1&&lines[0].length>rows[0]){const all=lines[0],out=[];let k=0;for(const n of rows){out.push(all.slice(k,k+n));k+=n}return out}
   return lines}
 function arcSummary(){const rows=parseRows();const n=rows.reduce((a,b)=>a+b,0);const st=$('a-stand').value;const ns=st==='each'?n:st==='share'?rows.reduce((a,b)=>a+Math.ceil(b/2),0):0;
-  $('a-sum').textContent=rows.length?`${rows.length} rows · ${n} chairs · ${ns} stands. The back row sits about ${ftin(+$('a-r1').value+(rows.length-1)*+$('a-gap').value)} from the conductor.`:'Enter how many chairs go in each row.';
+  if($('a-shape').value==='circle'){circAuto();const ro=circOuter(),span=Math.min(360,+$('a-max').value||360);
+    const tight=rows.map((k,i)=>{const rr=+$('a-r1').value+i*+$('a-gap').value;return rr*rad(span)/(span>=360?k:Math.max(1,k-1))}).map(v=>v<1.9);
+    $('a-sum').textContent=rows.length?`${rows.length} circle${rows.length>1?'s':''} · ${n} chairs · ${ns} stands. The outside circle is about ${ftin(2*ro)} across, so the conductor needs about ${ftin(ro)} of floor on every side.`+(tight.some(Boolean)?` Circle ${tight.map((t,i)=>t?i+1:0).filter(Boolean).join(' and ')} is too crowded for the chairs: use fewer chairs or a bigger circle.`:''):'Enter how many chairs go in each circle.'}
+  else $('a-sum').textContent=rows.length?`${rows.length} rows · ${n} chairs · ${ns} stands. The back row sits about ${ftin(+$('a-r1').value+(rows.length-1)*+$('a-gap').value)} from the conductor.`:'Enter how many chairs go in each row.';
   const pp=parseParts(rows);if(pp.some(l=>l.some(Boolean)))$('a-sum').textContent+=' Parts: '+rows.map((n,i)=>`row ${i+1} ${Math.min(n,(pp[i]||[]).filter(Boolean).length)} of ${n}`).join(', ')+'.'+(pp.length>rows.length?` (${pp.length-rows.length} extra line${pp.length-rows.length>1?'s':''} ignored)`:'')}
 const parseRows=()=>$('a-rows').value.split(/[,\s]+/).map(v=>parseInt(v,10)).filter(v=>v>0&&v<80).slice(0,15);
-['a-rows','a-r1','a-gap','a-stand','a-parts'].forEach(id=>$(id).addEventListener('input',arcSummary));
+['a-rows','a-r1','a-gap','a-stand','a-parts','a-max'].forEach(id=>$(id).addEventListener('input',arcSummary));
+/* Circle seating (band rehearsals): the "rows" are whole circles of chairs facing the conductor in the middle.
+   Each shape keeps its own chair counts and span, and the conductor spot follows the circle size until it is typed in. */
+const circOuter=()=>(+$('a-r1').value||6.5)+Math.max(0,parseRows().length-1)*(+$('a-gap').value||4.5)+1;
+let circCyTyped=false;const SHAPE_VALS={arc:{'a-rows':'8, 12, 16, 20','a-max':'170','a-cy':'1'},circle:{'a-rows':'16, 24','a-max':'360','a-cy':'13'}};
+function circAuto(){if(!circCyTyped)$('a-cy').value=Math.ceil((circOuter()+(curRoom().id==='stage'?-4:1))*2)/2}
+function arcShape(prev){const sh=$('a-shape').value,ci=sh==='circle';
+  if(prev&&prev!==sh&&(prev==='circle'||ci)){const keep=prev==='circle'?'circle':'arc',want=ci?'circle':'arc';
+    for(const id of ['a-rows','a-max','a-cy'])SHAPE_VALS[keep][id]=$(id).value;for(const id of ['a-rows','a-max','a-cy'])$(id).value=SHAPE_VALS[want][id];
+    if(ci)circCyTyped=false;else builderLabels()}
+  $('a-max').max=ci?360:200;$('a-max').min=ci?90:60;
+  $('a-max-l').textContent=ci?'How much of the circle (degrees)':'Widest arc (degrees)';
+  $('a-max-t').textContent=ci?'360 is a full circle. Less leaves an opening on the front-wall side.':'Long rows get squeezed to fit.';
+  $('a-rows-l').textContent=ci?'Chairs in each circle, inside to outside':'Chairs in each row, front to back';
+  $('a-r1-l').textContent=ci?'Conductor to inside circle (ft)':'Conductor to front row (ft)';
+  if(ci)document.querySelector('label[for=a-cy]').textContent=curRoom().id==='stage'?'Center of the circles (ft upstage of curtain line)':'Center of the circles (ft out from the front wall)';
+  $('m-arcs-t').textContent=ci?'Circle seating':'Band or orchestra rows';$('a-shape').dataset.prev=sh;arcSummary()}
+$('a-shape').addEventListener('change',()=>arcShape($('a-shape').dataset.prev||'arc'));
+$('a-cy').addEventListener('input',()=>{if($('a-shape').value==='circle')circCyTyped=true});
 /* section colors for band parts, matched from the part's name */
 const FAM=[[/^(picc|fl)/i,'#fde68a'],[/^(ob|eh|e\.? ?h|eng|bsn|bn|bas+oon|cbsn)/i,'#bbf7d0'],[/^(b\.? ?cl|bcl|cb\.? ?cl|cl|e♭ ?cl|eb ?cl)/i,'#fed7aa'],[/^(a\.? ?s|t\.? ?s|b\.? ?s|bari s|s\.? ?s|sax|alto|tenor|.*sx)/i,'#a5f3fc'],
   [/^(hn|hrn|horn|f ?hn)/i,'#e9d5ff'],[/^(tpt|tp|trp|trum|cor|flug)/i,'#fecaca'],[/^(tbn|trb|tb\b|b\.? ?tbn|trom|euph|eu|bar\b|bari\b|tuba|tba)/i,'#bfdbfe'],
@@ -1042,16 +1065,17 @@ const STAND_GAP=2; /* chair center to stand: leaves about 1 ft of knee room in f
 function buildArcs(){
   const rows=parseRows();if(!rows.length)return;
   const colMode=$('a-col').value,parts=parseParts(rows);
-  const shape=$('a-shape').value,r1=+$('a-r1').value||7,gap=+$('a-gap').value||4.5,sp=+$('a-sp').value||2.5,stand=$('a-stand').value,num=$('a-num').value,maxA=rad(+$('a-max').value||170);
-  const cx=+$('a-cx').value||0,cy=curRoom().id==='stage'?Math.min(-(+$('a-cy').value||0),PODIUM_EDGE()):-(+$('a-cy').value||0); /* podium no farther out than the stage edge */const g=S.ng++;const ids=[];
+  const shape=$('a-shape').value,r1=+$('a-r1').value||7,gap=+$('a-gap').value||4.5,sp=+$('a-sp').value||2.5,stand=$('a-stand').value,num=$('a-num').value,maxA=rad(Math.min(shape==='circle'?360:200,+$('a-max').value||170));
+  const cx=+$('a-cx').value||0,cy=curRoom().id==='stage'&&shape!=='circle'?Math.min(-(+$('a-cy').value||0),PODIUM_EDGE()):-(+$('a-cy').value||0); /* podium no farther out than the stage edge */const g=S.ng++;const ids=[];
   const put=(t,x,y,r,extra={})=>{const it=newItem(t,x,y,{r:normA(r2(r)),g,...extra});ids.push(it.id)};
   rows.forEach((n,ri)=>{
     const rr=r1+ri*gap,letter=String.fromCharCode(65+ri);
     const pr=parts[ri]||[];
     const lab=i=>pr[i]?pr[i]:num==='num'?String(i+1):num==='rowl'?letter+(i+1):undefined;
     const cx2=i=>{const c=colMode==='row'||(colMode==='sec'&&!pr.some(Boolean))?ROWCOL[ri%ROWCOL.length]:colMode==='sec'?famColor(pr[i]):'';return c?{c}:{}};
-    if(shape==='arc'){
-      const step=n>1?Math.min(sp/rr,maxA/(n-1)):0;const a0=-(n-1)*step/2;
+    if(shape==='arc'||shape==='circle'){
+      /* circles: chairs spread evenly round the whole circle (or the part asked for, opening toward the front wall) */
+      const full=maxA>=2*Math.PI-1e-6,step=shape==='circle'?(full?2*Math.PI/n:n>1?maxA/(n-1):0):n>1?Math.min(sp/rr,maxA/(n-1)):0;const a0=-(n-1)*step/2;
       for(let i=0;i<n;i++){const a=a0+i*step;const x=cx+rr*Math.sin(a),y=cy-rr*Math.cos(a);const L=lab(i);put('chair',x,y,deg(a),{...(L?{l:L}:{}),...cx2(i)});
         if(stand==='each'){const rs=rr-STAND_GAP;put('stand',cx+rs*Math.sin(a),cy-rs*Math.cos(a),deg(a))}}
       if(stand==='share')for(let i=0;i<n;i+=2){const a=i+1<n?a0+(i+.5)*step:a0+i*step;const rs=rr-STAND_GAP;put('stand',cx+rs*Math.sin(a),cy-rs*Math.cos(a),deg(a))}
@@ -1357,7 +1381,7 @@ const ACT={
   all:()=>{sel=new Set(S.items.map(i=>i.id));renderItems();renderProps()},
   selgroup:()=>{const it=selItems()[0];if(it)selectIds(groupOf(it),false);renderItems();renderProps()},
   clear:async()=>{if(!S.items.length||!await dlg({title:'Clear the stage?',msg:'Remove everything from the stage? You can undo this.',ok:'Clear',danger:true}))return;S.items=[];sel.clear();commit();renderItems();renderProps();renderPull()},
-  arcs:()=>{builderLabels();arcSummary();modal('m-arcs').show()},risers:()=>{builderLabels();risSummary();modal('m-ris').show()},orch:()=>{builderLabels();orchSummary();modal('m-orch').show()},choir:()=>{builderLabels();choirSummary();modal('m-choir').show()},
+  arcs:()=>{builderLabels();if($('a-shape').value==='circle'){$('a-shape').value='arc';arcShape('circle')}else arcShape();modal('m-arcs').show()},circles:()=>{builderLabels();if($('a-shape').value!=='circle'){$('a-shape').value='circle';arcShape($('a-shape').dataset.prev||'arc')}else arcShape();modal('m-arcs').show()},risers:()=>{builderLabels();risSummary();modal('m-ris').show()},orch:()=>{builderLabels();orchSummary();modal('m-orch').show()},choir:()=>{builderLabels();choirSummary();modal('m-choir').show()},
   fit,zin:()=>{const r=svg.getBoundingClientRect();zoomAt(r.width/2,r.height/2,1.3)},zout:()=>{const r=svg.getBoundingClientRect();zoomAt(r.width/2,r.height/2,1/1.3)},
   theme:()=>{const r=document.documentElement;const cur=r.getAttribute('data-bs-theme');r.dataset.theme=cur==='dark'?'light':'dark';try{localStorage.setItem('stp-theme',r.dataset.theme)}catch(e){}},
   help:()=>modal('m-help').show(),
