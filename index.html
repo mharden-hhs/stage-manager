@@ -777,9 +777,15 @@ function itemSVG(it,plain){
     if(sel.size===1){const hr=7/view.s,hy=-h/2-.3-22/view.s;inner+=`<g class="rh" data-h="1"><line x1="0" y1="${r2(-h/2-.3)}" x2="0" y2="${r2(hy)}"/><circle cx="0" cy="${r2(hy)}" r="${r2(hr)}"/></g>`}}
   let txt='';const lab=labelOf(it);
   if(lab&&(UI.showLabels||c.tx)){
-    const fs=c.tx?(it.fs||1):(it.lfs||c.fs||.6);const lines=String(lab).split('\n');
+    let fs=c.tx?(it.fs||1):(it.lfs||c.fs||.6);const lines=String(lab).split('\n');let tr='';
+    if(c.rs&&!it.lfs){
+      /* resizable items (tables, blocks, platforms): run the label along the long side and size it to fit inside */
+      const along=h>w,L=along?h:w,Sh=along?w:h,mx=Math.max(...lines.map(l=>l.length));
+      fs=Math.max(.2,Math.min(.9,(L-.3)/(mx*.58),(Sh-.2)/(lines.length*1.2)));
+      let a=((it.r||0)+(along?90:0))%360;if(a<0)a+=360;if(a>90&&a<=270)a-=180;else if(a>270)a-=360;
+      if(Math.abs(a)>.5)tr=` transform="rotate(${r2(a)})"`;}
     const y0=-(lines.length-1)*fs*1.2/2+fs*.35;
-    txt=`<text class="${c.tx?'tx':'in'}" font-size="${fs}" text-anchor="middle">`+lines.map((l,i)=>`<tspan x="0" y="${r2(y0+i*fs*1.2)}">${esc(l)}</tspan>`).join('')+`</text>`;}
+    txt=`<text class="${c.tx?'tx':'in'}" font-size="${r2(fs)}" text-anchor="middle"${tr}>`+lines.map((l,i)=>`<tspan x="0" y="${r2(y0+i*fs*1.2)}">${esc(l)}</tspan>`).join('')+`</text>`;}
   return `<g class="it${on?' on':''}${it.c?' cc':''}" data-id="${it.id}" transform="translate(${r2(it.x)} ${r2(it.y)})"${it.c?` style="--cf:${it.c}"`:''}><g transform="rotate(${r2(it.r||0)})">${inner}</g>${txt}</g>`;
 }
 function renderItems(){
