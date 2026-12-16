@@ -648,6 +648,7 @@ const CAT={
   riser4:{n:'Wenger Signature riser, 4 step',g:'Risers & staging',w:6.5,h:6,fs:.6,sz:'4′6″ front, 6′6″ back, 6′ deep',draw:()=>riser(4)},
   platform:{n:'Platform / deck',g:'Risers & staging',rs:1,w:8,h:4,fs:.7,ht:'8″',tagf:it=>it.ht||'',draw:(it,w,h)=>R(-w/2,-h/2,w,h,'b',.08)+P(`M${-w/2+.3} ${-h/2+.3}L${w/2-.3} ${h/2-.3}M${w/2-.3} ${-h/2+.3}L${-w/2+.3} ${h/2-.3}`,'ln')},
   table:{n:'Table',g:'Risers & staging',rs:1,w:6,h:2.5,fs:.6,tag:'Table',draw:(it,w,h)=>R(-w/2,-h/2,w,h,'b',.1)},
+  block:{n:'Desk / room block',g:'Room features',rs:1,w:5,h:2.5,fs:.6,tag:'Desk',draw:(it,w,h)=>R(-w/2,-h/2,w,h,'b2',.06)+R(-w/2+.15,-h/2+.15,w-.3,h-.3,'ln',.04)},
   area:{n:'Marked area',g:'Risers & staging',rs:1,w:10,h:6,fs:.8,tag:'Area',draw:(it,w,h)=>R(-w/2,-h/2,w,h,'ar',.2)},
   text:{n:'Text note',g:'Risers & staging',fs:1,tx:1,draw:(it,w,h)=>R(-w/2,-h/2,w,h,'hit')},
 };
@@ -655,7 +656,7 @@ const KITS={
   timpset:{n:'Timpani set (4)',g:'Percussion',items:[{t:'timp',sz:32,x:3.67,y:-.9},{t:'timp',sz:29,x:.93,y:.3},{t:'timp',sz:26,x:-1.82,y:.3},{t:'timp',sz:23,x:-4.03,y:-.85},{t:'stool',x:-.45,y:-2.1}]},
   section:{n:'Chair + stand',g:'Seating',items:[{t:'chair',x:0,y:-1},{t:'stand',x:0,y:1}]},
 };
-const GROUPS=['Seating','Risers & staging','Percussion','Keyboards','Other instruments','Sound'];
+const GROUPS=['Seating','Risers & staging','Room features','Percussion','Keyboards','Other instruments','Sound'];
 const COLORS=['','#fde68a','#fecaca','#bfdbfe','#bbf7d0','#e9d5ff','#fed7aa','#fbcfe8','#a5f3fc','#cbd5e1'];
 
 function dims(it){const c=CAT[it.t];
@@ -978,7 +979,7 @@ function renderProps(){
 }
 
 /* ---------- pull list ---------- */
-function keyOf(it){const c=CAT[it.t];if(it.t==='text'||it.t==='area')return null;
+function keyOf(it){const c=CAT[it.t];if(it.t==='text'||it.t==='area'||it.t==='block')return null;
   if(it.t==='timp')return `Timpani ${it.sz||29}″`;if(it.t==='mkat')return `malletKAT, ${it.oct||4} octave`;if(it.t==='cable')return `Cable run, ${ftin(it.w)}${it.l?` (${it.l})`:''}`;if(c.cab)return `${c.n}, ${stockLen(it.w,it.t)} ft`;if(it.t==='platform')return `Platform ${ftin(it.w)}×${ftin(it.h)}${it.ht?` (${it.ht} high)`:''}`;if(it.t==='table')return `Table ${ftin(it.w)}×${ftin(it.h)}`;return c.n}
 /* stock cable lengths: what's drawn plus 15% slack and 3 ft for dressing the ends, rounded up */
 const STOCK={xlr:[10,15,20,25,30,50,75,100],inst:[3,6,10,15,20,25],cat5:[25,50,75,100,150,200,300]};
