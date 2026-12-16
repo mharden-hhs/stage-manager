@@ -652,7 +652,7 @@ const CAT={
   text:{n:'Text note',g:'Risers & staging',fs:1,tx:1,draw:(it,w,h)=>R(-w/2,-h/2,w,h,'hit')},
 };
 const KITS={
-  timpset:{n:'Timpani set (4)',g:'Percussion',items:[{t:'timp',sz:32,x:3.2,y:-.9},{t:'timp',sz:29,x:1.15,y:.3},{t:'timp',sz:26,x:-1.1,y:.3},{t:'timp',sz:23,x:-3.05,y:-.85},{t:'stool',x:0,y:-2.1}]},
+  timpset:{n:'Timpani set (4)',g:'Percussion',items:[{t:'timp',sz:32,x:3.67,y:-.9},{t:'timp',sz:29,x:.93,y:.3},{t:'timp',sz:26,x:-1.82,y:.3},{t:'timp',sz:23,x:-4.03,y:-.85},{t:'stool',x:-.45,y:-2.1}]},
   section:{n:'Chair + stand',g:'Seating',items:[{t:'chair',x:0,y:-1},{t:'stand',x:0,y:1}]},
 };
 const GROUPS=['Seating','Risers & staging','Percussion','Keyboards','Other instruments','Sound'];
@@ -1175,15 +1175,15 @@ function orchLayout(o={}){
   if((timp||perc)&&o.percSide&&winds.length){
     /* to save depth: timpani off the conductor's-left end of the wind rows, percussion off the right end, if the strings leave room there */
     const busy=out.filter(i=>i.t==='chair'||i.t==='bass'),clear=(x1,x2,y1,y2)=>!busy.some(i=>i.x>x1-1&&i.x<x2+1&&i.y>y1-1&&i.y<y2+1);
-    const yb=top+1,R=curRoom().bounds,tx=cx-wx-4.4,px=cx+wx+7.5;
-    const okT=!timp||(clear(tx-4.2,tx+4.2,yb-3.2,yb+2.2)&&tx-4.2>R.x1),okP=!perc||(clear(px-7,px+7,yb-3,yb+3)&&px+7<R.x2);
+    const yb=top+1,R=curRoom().bounds,tx=cx-wx-4.9,px=cx+wx+7.5;
+    const okT=!timp||(clear(tx-5.1,tx+5.1,yb-3.2,yb+2.2)&&tx-5.1>R.x1),okP=!perc||(clear(px-7,px+7,yb-3,yb+3)&&px+7<R.x2);
     if(okT&&okP){side=true;
       if(timp)for(const k of KITS.timpset.items)put(k.t,tx+k.x,yb+k.y,0,k.sz?{sz:k.sz}:{});
       if(perc)put('area',px,yb,0,{w:14,h:6,l:'Percussion',...(col?{c:OSEC.pc.c}:{})});
       top=Math.min(top-1,yb-3)}}
   /* otherwise percussion goes behind everything */
   if((timp||perc)&&!side){const py=top-4;
-    if(timp)for(const k of KITS.timpset.items)put(k.t,cx-(perc?5:0)+k.x,py+k.y,0,k.sz?{sz:k.sz}:{});
+    if(timp)for(const k of KITS.timpset.items)put(k.t,cx-(perc?6.2:0)+k.x,py+k.y,0,k.sz?{sz:k.sz}:{});
     if(perc)put('area',cx+(timp?6:0),py,0,{w:14,h:6,l:'Percussion',...(col?{c:OSEC.pc.c}:{})});
     top=py-3}
   if(!winds.length&&!(timp||perc))top=Math.min(top,strTop-1);
